@@ -99,7 +99,9 @@ Use focused commit subjects that identify the behavior changed.
 when opened, synchronized, reopened, or edited, on pushes to `main`, and on manual
 dispatch. PRs from forks or automation can require GitHub workflow approval; repository
 settings and GitHub event restrictions still apply. Actions are pinned to commits; dependency
-installation uses the committed lockfiles. All of these CI jobs must pass for release:
+installation uses the committed lockfiles. Concurrency cancels older runs for the same workflow,
+event and ref. CI validates workflows with a checksum-verified actionlint release.
+All of these CI jobs must pass for release:
 
 Each job sends Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
 Actions secret is available; runs without the secret skip telemetry. A telemetry
@@ -107,7 +109,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 
 | CI job | Name | Verification |
 | --- | --- | --- |
-| `check` | Code Quality & Build Check | History secret scan, JavaScript audit, lint, TypeScript, coverage tests, production build, Storybook build, browser accessibility/interaction coverage and pinned Linux visual tests |
+| `check` | Code Quality & Build Check | Workflow validation, history secret scan, JavaScript audit, lint, TypeScript, coverage tests, production build, Storybook build, browser accessibility/interaction coverage and pinned Linux visual tests |
 | `tenant-isolation` | Tenant Isolation Guardrails | Disposable Supabase rebuild, migration lint, all SQL suites, crawl concurrency/recovery, TypeScript/Python schema parity, real account-deletion isolation |
 | `scraper-check` | Scraper Quality & Tests | Ruff lint/format, Pyright, locked Python dependency audit, installed wheel verification, locked Playwright Chromium/system dependencies, pytest |
 
