@@ -25,3 +25,15 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.match(workflow.jobs.check.steps.map((step) => step.run).join('\n'), /pnpm install --frozen-lockfile/);
   assert.match(workflow.jobs['scraper-check'].steps.map((step) => step.run).join('\n'), /uv lock --check/);
 });
+
+test('telemetry failures do not block CI checks', () => {
+  const workflow = readYaml('.github/workflows/ci.yml');
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    const telemetry = job.steps.filter((step) => step.uses?.startsWith('honeycombio/gha-buildevents@'));
+    assert.equal(telemetry.length, 1, `${name} must have one telemetry step`);
+    assert.equal(telemetry[0]['continue-on-error'], true, `${name} telemetry must not block checks`);
+    for (const step of job.steps.filter((entry) => entry !== telemetry[0])) {
+      assert.notEqual(step['continue-on-error'], true, `${name}: ${step.name} must remain blocking`);
+    }
+  }
+});
