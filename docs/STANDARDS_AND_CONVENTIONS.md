@@ -101,6 +101,9 @@ dispatch. PRs from forks or automation can require GitHub workflow approval; rep
 settings and GitHub event restrictions still apply. Actions are pinned to commits; dependency
 installation uses the committed lockfiles. All of these CI jobs must pass for release:
 
+Each job sends Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
+Actions secret is available; runs without the secret skip telemetry.
+
 | CI job | Name | Verification |
 | --- | --- | --- |
 | `check` | Code Quality & Build Check | History secret scan, JavaScript audit, lint, TypeScript, coverage tests, production build, Storybook build, browser accessibility/interaction coverage and pinned Linux visual tests |
