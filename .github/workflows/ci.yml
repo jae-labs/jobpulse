@@ -26,6 +26,7 @@ jobs:
     steps:
       - name: Honeycomb Buildevents
         if: env.HAS_HONEYCOMB_KEY == 'true'
+        continue-on-error: true
         uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
         with:
           apikey: ${{ secrets.HONEYCOMB_API_KEY }}
@@ -78,6 +79,7 @@ jobs:
     steps:
       - name: Honeycomb Buildevents
         if: env.HAS_HONEYCOMB_KEY == 'true'
+        continue-on-error: true
         uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
         with:
           apikey: ${{ secrets.HONEYCOMB_API_KEY }}
@@ -133,6 +135,7 @@ jobs:
     steps:
       - name: Honeycomb Buildevents
         if: env.HAS_HONEYCOMB_KEY == 'true'
+        continue-on-error: true
         uses: honeycombio/gha-buildevents@1dad608d8534ec0fdf57e7503ceb8256b5ddc531 # ratchet:honeycombio/gha-buildevents@v4.0.0
         with:
           apikey: ${{ secrets.HONEYCOMB_API_KEY }}

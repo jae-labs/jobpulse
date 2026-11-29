@@ -102,7 +102,8 @@ settings and GitHub event restrictions still apply. Actions are pinned to commit
 installation uses the committed lockfiles. All of these CI jobs must pass for release:
 
 Each job sends Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
-Actions secret is available; runs without the secret skip telemetry.
+Actions secret is available; runs without the secret skip telemetry. A telemetry
+failure is visible in the Actions step but does not prevent the CI checks from running.
 
 | CI job | Name | Verification |
 | --- | --- | --- |
