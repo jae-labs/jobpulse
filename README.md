@@ -7,11 +7,13 @@
 <p align="center">Discover, score, and track Irish jobs in one candidate-focused dashboard.</p>
 
 <p align="center">
+  <a href="https://jobpulse.justanother.engineer"><img src="https://img.shields.io/badge/site-live-267D62" alt="Website" /></a>
   <a href="https://github.com/jae-labs/jobpulse/actions/workflows/ci.yml"><img src="https://github.com/jae-labs/jobpulse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/jae-labs/jobpulse/issues"><img src="https://img.shields.io/github/issues/jae-labs/jobpulse" alt="Open issues" /></a>
-  <a href="https://github.com/jae-labs/jobpulse/stargazers"><img src="https://img.shields.io/github/stars/jae-labs/jobpulse" alt="Stars" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jae-labs/jobpulse" alt="License" /></a>
-  <a href="https://jobpulse.justanother.engineer"><img src="https://img.shields.io/badge/site-live-267D62" alt="Live site" /></a>
+  <a href="https://github.com/jae-labs/jobpulse/issues"><img src="https://img.shields.io/github/issues/jae-labs/jobpulse" alt="GitHub issues" /></a>
+  <a href="https://github.com/jae-labs/jobpulse/stargazers"><img src="https://img.shields.io/github/stars/jae-labs/jobpulse" alt="GitHub stars" /></a>
+  <a href="https://github.com/jae-labs/jobpulse/network"><img src="https://img.shields.io/github/forks/jae-labs/jobpulse" alt="GitHub forks" /></a>
+  <a href="https://buymeacoffee.com/luiz1361"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-donate-orange.svg?logo=buymeacoffee" alt="Buy Me A Coffee" /></a>
 </p>
 
 JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects Irish vacancies, calculates a separate match score for each candidate, and tracks each person's application status. The scraper runs locally; the dashboard reads user-scoped data through Supabase Auth and row-level security.
@@ -23,7 +25,7 @@ JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects
 - Track applications, inspect score explanations, and filter by fit, salary, location, or status.
 - Manage profiles, CVs, cover letters, invitations, and a responsive dashboard in English or Brazilian Portuguese.
 
-## Quick start
+## Quick Start
 
 Install [mise](https://mise.jdx.dev/) and Docker, then run:
 
@@ -40,7 +42,7 @@ The first development or production build stages a pinned, quantized MiniLM mode
 
 The scraper requires its own service-role credentials in `services/scraper/.env`. Follow the [scraper setup guide](services/scraper/README.md) before running a crawl.
 
-## Common commands
+## Common Commands
 
 | Command | Purpose |
 | --- | --- |
@@ -90,6 +92,15 @@ These are the most common entry points:
 
 The browser uses a publishable Supabase key; only the scraper and Edge Function use service-role credentials. Keep `.env` files, `.backups/` recovery exports and `.data/` local company datasets out of Git.
 
+## Tenant Isolation Checks
+
+`npm run db:test:tenancy` runs two-user database/Storage/RPC isolation tests against
+the current local Supabase schema. It fails on stale migrations and never resets
+local data. Browser tripwires and cache/session tests run with `npm run check`.
+Lefthook requires the database gate before push; CI rebuilds the database and runs
+it on every PR. See [Security & Multi-Tenancy](docs/SECURITY_AND_MULTI_TENANCY.md#6-tenant-regression-guardrails)
+for the access inventory, new-feature requirements, and CI publishing checks.
+
 ## Contributing
 
 Follow the [required verification contract](AGENTS.md#required-verification) before publishing changes.
@@ -98,15 +109,14 @@ Direct pushes are supported, PRs are optional, and rewritten branch history uses
 Database changes use a new forward migration and regenerated TypeScript/Python types.
 See [CI gates](docs/STANDARDS_AND_CONVENTIONS.md#ci-gates) for verification of published source.
 
+## Agent Notes
+
+See [AGENTS.md](AGENTS.md).
+
 ## License
 
-[MIT](LICENSE).
+See [LICENSE](LICENSE).
 
-## Tenant isolation checks
+## Star History
 
-`npm run db:test:tenancy` runs two-user database/Storage/RPC isolation tests against
-the current local Supabase schema. It fails on stale migrations and never resets
-local data. Browser tripwires and cache/session tests run with `npm run check`.
-Lefthook requires the database gate before push; CI rebuilds the database and runs
-it on every PR. See [Security & Multi-Tenancy](docs/SECURITY_AND_MULTI_TENANCY.md#6-tenant-regression-guardrails)
-for the access inventory, new-feature requirements, and CI publishing checks.
+[![Star History Chart](https://api.star-history.com/svg?repos=jae-labs/jobpulse&type=date&legend=top-left)](https://www.star-history.com/#jae-labs/jobpulse&type=date&legend=top-left)
