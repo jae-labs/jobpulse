@@ -24,7 +24,13 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.equal(workflow.concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
-  for (const job of Object.values(workflow.jobs)) assert.equal(job.if, undefined);
+  for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name !== 'repository-checks') assert.equal(job.if, undefined);
+  }
+  const gate = workflow.jobs['repository-checks'];
+  assert.equal(gate.if, '${{ always() }}');
+  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check']);
+  assert.match(gate.steps[0].run, /all\(\.\[\]; \.result == "success"\)/);
   assert.match(workflow.jobs.check.steps.map((step) => step.run).join('\n'), /pnpm install --frozen-lockfile/);
   assert.match(workflow.jobs['scraper-check'].steps.map((step) => step.run).join('\n'), /uv lock --check/);
 });
@@ -45,6 +51,10 @@ test('telemetry failures do not block CI checks', () => {
   const workflow = readYaml('.github/workflows/ci.yml');
   assert.equal(workflow.env.HAS_HONEYCOMB_KEY, "${{ secrets.HONEYCOMB_API_KEY != '' }}");
   for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name === 'repository-checks') {
+      assert.ok(job.steps.every((step) => step['continue-on-error'] !== true));
+      continue;
+    }
     const telemetry = job.steps.filter((step) => step.uses?.startsWith('honeycombio/gha-buildevents@'));
     assert.equal(telemetry.length, 1, `${name} must have one telemetry step`);
     assert.equal(telemetry[0].if, "env.HAS_HONEYCOMB_KEY == 'true'");
