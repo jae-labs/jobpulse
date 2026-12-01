@@ -4,35 +4,51 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-    labels:
-      - "dependencies"
-      - "npm"
-    assignees:
-      - "luiz1361"
-    open-pull-requests-limit: 10
+      interval: "daily"
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 99
     groups:
       minor-and-patch:
         update-types:
           - "minor"
           - "patch"
+    labels:
+      - "dependencies"
+      - "npm"
+    assignees:
+      - "luiz1361"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 99
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "dependencies"
       - "github-actions"
     assignees:
       - "luiz1361"
-    open-pull-requests-limit: 5
   - package-ecosystem: "uv"
     directory: "/services/scraper"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 99
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "dependencies"
       - "python"
     assignees:
       - "luiz1361"
-    open-pull-requests-limit: 5

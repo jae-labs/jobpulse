@@ -10,6 +10,9 @@ pre-commit:
     - name: scraper-lint
       glob: "services/scraper/**/*.py"
       run: cd services/scraper && uv run --locked ruff check .
+    - name: github-actions-lint
+      glob: ".github/workflows/*.{yml,yaml}"
+      run: actionlint {staged_files}
     - name: secrets-scan
       run: gitleaks protect --staged --redact --verbose
 
