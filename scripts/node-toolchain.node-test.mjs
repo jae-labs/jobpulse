@@ -7,7 +7,7 @@ import { parse } from 'yaml';
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const require = createRequire(import.meta.url);
-const miseNode = read('mise.toml').match(/^node = "([\d.]+)"$/m)?.[1];
+const nvmrcNode = read('.nvmrc').trim().replace(/^v/, '');
 const workflow = parse(read('.github/workflows/ci.yml'));
 const domNodeRange = require('jsdom/package.json').engines.node;
 
@@ -26,15 +26,16 @@ function supportsPinnedRelease(version, range) {
 }
 
 test('local Node pin supports the installed DOM test runtime', () => {
-  assert.ok(miseNode, 'mise.toml must pin a Node release');
-  assert.ok(supportsPinnedRelease(miseNode, domNodeRange),
-    `Node ${miseNode} does not satisfy jsdom's ${domNodeRange}`);
+  assert.ok(nvmrcNode, '.nvmrc must pin a Node release');
+  assert.ok(supportsPinnedRelease(nvmrcNode, domNodeRange),
+    `Node ${nvmrcNode} does not satisfy jsdom's ${domNodeRange}`);
 });
 
 test('CI Node pins match the local toolchain', () => {
-  const versions = Object.values(workflow.jobs).flatMap((job) =>
-    (job.steps ?? []).filter((step) => step.uses?.startsWith('actions/setup-node@'))
-      .map((step) => step.with?.['node-version']));
-  assert.ok(versions.length > 0, 'CI must configure Node');
-  for (const version of versions) assert.equal(version, miseNode);
+  const steps = Object.values(workflow.jobs).flatMap((job) =>
+    (job.steps ?? []).filter((step) => step.uses?.startsWith('actions/setup-node@')));
+  assert.ok(steps.length > 0, 'CI must configure Node');
+  for (const step of steps) {
+    assert.equal(step.with?.['node-version-file'], '.nvmrc');
+  }
 });
