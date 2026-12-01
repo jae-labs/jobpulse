@@ -103,7 +103,7 @@ installation uses the committed lockfiles. Concurrency cancels older runs for th
 event and ref. CI validates workflows with a checksum-verified actionlint release.
 All of these CI jobs must pass for release:
 
-Each job sends Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
+Each verification job sends Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
 Actions secret is available; runs without the secret skip telemetry. A telemetry
 failure is visible in the Actions step but does not prevent the CI checks from running.
 
@@ -112,6 +112,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `check` | Code Quality & Build Check | Workflow validation, history secret scan, JavaScript audit, lint, TypeScript, coverage tests, production build, Storybook build, browser accessibility/interaction coverage and pinned Linux visual tests |
 | `tenant-isolation` | Tenant Isolation Guardrails | Disposable Supabase rebuild, migration lint, all SQL suites, crawl concurrency/recovery, TypeScript/Python schema parity, real account-deletion isolation |
 | `scraper-check` | Scraper Quality & Tests | Ruff lint/format, Pyright, locked Python dependency audit, installed wheel verification, locked Playwright Chromium/system dependencies, pytest |
+| `repository-checks` | Repository checks | Fails unless all three verification jobs succeed; provides the standardized merge gate |
 
 CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;
