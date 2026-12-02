@@ -1,6 +1,9 @@
 import { spawnSync } from 'node:child_process';
-import { lstatSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  closeSync, constants, fstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseEnv } from 'node:util';
 
@@ -23,6 +26,33 @@ export function missingRequiredKeys(example, contents) {
   return requiredKeys[example].filter(group => !group.some(key => Object.hasOwn(keys, key)));
 }
 
+function readExample(path) {
+  const descriptor = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    if (!fstatSync(descriptor).isFile()) throw new Error('Expected a regular file');
+    return readFileSync(descriptor, 'utf8');
+  } finally {
+    closeSync(descriptor);
+  }
+}
+
+function lintExample(linter, contents) {
+  const directory = mkdtempSync(join(tmpdir(), 'jobpulse-dotenv-'));
+  try {
+    // Lint the same trusted snapshot the key check read, not a second open of the template path.
+    const snapshot = join(directory, '.env.example');
+    writeFileSync(snapshot, contents, { flag: 'wx', mode: 0o600 });
+
+    // Existing templates group keys by purpose. Suppress linter output to avoid logging values.
+    const result = spawnSync(linter, ['check', '--skip-updates', '--ignore-checks', 'UnorderedKey', snapshot], {
+      stdio: 'ignore',
+    });
+    return result.status === 0;
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const linter = process.argv[2];
   if (!linter) {
@@ -32,10 +62,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const cwd = resolve(import.meta.dirname, '..');
   for (const example of Object.keys(requiredKeys)) {
     const path = resolve(cwd, example);
+    let contents;
     let missing;
     try {
-      if (!lstatSync(path).isFile()) throw new Error('Expected a regular file');
-      missing = missingRequiredKeys(example, readFileSync(path, 'utf8'));
+      contents = readExample(path);
+      missing = missingRequiredKeys(example, contents);
     } catch {
       console.error(`${example}: could not read or parse the template as a regular file.`);
       process.exitCode = 1;
@@ -47,12 +78,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       process.exitCode = 1;
     }
 
-    // Existing templates group keys by purpose. Suppress linter output to avoid logging values.
-    const result = spawnSync(linter, ['check', '--skip-updates', '--ignore-checks', 'UnorderedKey', example], {
-      cwd,
-      stdio: 'ignore',
-    });
-    if (result.status !== 0) {
+    let valid = false;
+    try {
+      valid = lintExample(linter, contents);
+    } catch {
+      // Report only the template name, not snapshot contents or linter output.
+    }
+    if (!valid) {
       console.error(`${example}: dotenv-linter check failed.`);
       process.exitCode = 1;
     }
