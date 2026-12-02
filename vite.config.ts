@@ -157,6 +157,7 @@ export default defineConfig(({ mode }) => {
       setupFiles: ["./src/test/setup.ts"],
       coverage: {
         provider: "v8",
+        reporter: ["text", "html", "clover", "json", "lcovonly"],
         thresholds: {
           statements: 20,
           branches: 20,
