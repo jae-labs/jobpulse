@@ -1,6 +1,3 @@
-BEGIN;
-SET LOCAL statement_timeout = '30s';
-
 DO $$
 BEGIN
   IF NOT EXISTS (
@@ -30,5 +27,3 @@ BEGIN
     RAISE EXCEPTION 'Upgrade fixture identities, ownership, or tracking statuses changed';
   END IF;
 END $$;
-
-ROLLBACK;

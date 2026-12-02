@@ -120,16 +120,21 @@ CREATE TABLE jobpulse_upgrade_smoke.fixture_count AS
   const env = { PATH: process.env.PATH, HOME: home, DOCKER_HOST: 'unix:///var/run/docker.sock', CI: 'true' };
   const exec = (stage, command, args, timeout, input) =>
     runStage(stage, command, args, { cwd: scratch, env, timeout, input, killSignal: 'SIGKILL' });
-  const sql = (stage, input) => exec(stage, 'docker', ['exec', '-i', `supabase_db_${project}`,
-    'psql', '-X', '--set', 'ON_ERROR_STOP=1', '--set', 'VERBOSITY=sqlstate', '--username', 'postgres',
-    '--dbname', 'postgres', '--tuples-only', '--no-align'], 45_000, input);
+  // The pinned CLI resolves the generated project's local database without relying on container names.
+  const sql = (stage, input) => exec(stage, 'supabase', ['db', 'query', '--local',
+    '--output', 'json', '--agent', 'no'], 45_000, input);
+  const rows = (stage, input) => {
+    const result = JSON.parse(sql(stage, input));
+    if (!Array.isArray(result)) throw new Error(`${stage} did not return JSON rows.`);
+    return result;
+  };
   const write = (entries) => {
     for (const { name, oid } of entries) {
       writeFileSync(join(migrations, name), git(['cat-file', 'blob', oid], 'buffer'), { flag: 'wx' });
     }
   };
   const verifyLedger = (stage, expected) => {
-    const versions = sql(stage, ledgerQuery).trim().split('\n').filter(Boolean);
+    const versions = rows(stage, ledgerQuery).map(({ version }) => version);
     if (versions.join(',') !== expected.map(({ version }) => version).join(',')) {
       throw new Error(`${stage} did not match the expected migration versions.`);
     }
@@ -174,8 +179,8 @@ enabled = true
     exec('Upgrade: apply only new migrations', 'supabase', ['migration', 'up', '--local'], 120_000);
     verifyLedger('Upgrade: read migration ledger', [...baseline, ...additions, ...(probe ? [probe] : [])]);
     sql('Upgrade: check persisted fixture rows and ownership', assertions);
-    if (probe && sql('Upgrade: read CI-only migration probe',
-      'SELECT observed FROM jobpulse_upgrade_smoke.fixture_count;').trim() !== '2') {
+    if (probe && Number(rows('Upgrade: read CI-only migration probe',
+      'SELECT observed FROM jobpulse_upgrade_smoke.fixture_count;')[0]?.observed) !== 2) {
       throw new Error('The CI-only migration probe did not see both pre-existing rows.');
     }
   } finally {

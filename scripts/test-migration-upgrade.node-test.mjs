@@ -81,6 +81,16 @@ assert.equal(process.env.SUPABASE_ACCESS_TOKEN, undefined);
 if (path.basename(process.argv[1]) === 'supabase') {
   if (command === 'db' && subcommand === 'start') {
     assert.deepEqual(files(), []);
+  } else if (command === 'db' && subcommand === 'query') {
+    assert.deepEqual(process.argv.slice(4), ['--local', '--output', 'json', '--agent', 'no']);
+    const statement = fs.readFileSync(0, 'utf8');
+    if (statement.includes('schema_migrations')) {
+      const ledger = fs.readFileSync('ledger', 'utf8');
+      process.stdout.write(JSON.stringify(ledger.split('\\n').map(version => ({ version }))));
+    } else if (statement === 'SELECT 10;') fs.writeFileSync('fixture', 'seeded');
+    else if (statement === 'SELECT 20;') {
+      fs.writeFileSync('fixture', fs.readFileSync('fixture', 'utf8') === 'seeded' ? 'seeded and checked' : 'checked twice');
+    } else assert.fail('Unexpected SQL');
   } else if (command === 'migration' && subcommand === 'up') {
     assert.equal(flag, '--local');
     const before = fs.existsSync('ledger') ? fs.readFileSync('ledger', 'utf8') : '';
@@ -99,17 +109,9 @@ if (path.basename(process.argv[1]) === 'supabase') {
   } else {
     assert.fail('Unexpected Supabase command');
   }
-} else if (command === 'info') {
-  assert.match(fs.readFileSync('supabase/config.toml', 'utf8'), /port = 55432/);
 } else {
-  assert.equal(command, 'exec');
-  assert.equal(flag, 'supabase_db_' + project);
-  const statement = fs.readFileSync(0, 'utf8');
-  if (statement.includes('schema_migrations')) process.stdout.write(fs.readFileSync('ledger', 'utf8'));
-  else if (statement === 'SELECT 10;') fs.writeFileSync('fixture', 'seeded');
-  else if (statement === 'SELECT 20;') {
-    fs.writeFileSync('fixture', fs.readFileSync('fixture', 'utf8') === 'seeded' ? 'seeded and checked' : 'checked twice');
-  } else assert.fail('Unexpected SQL');
+  assert.equal(command, 'info');
+  assert.match(fs.readFileSync('supabase/config.toml', 'utf8'), /port = 55432/);
 }
 `;
   writeFileSync(join(bin, 'docker'), cli, { mode: 0o700 });
