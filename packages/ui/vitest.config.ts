@@ -10,6 +10,7 @@ export default defineConfig({
     browser: { enabled: true, provider: playwright(), headless: true, instances: [{ browser: 'chromium' }] },
     coverage: {
       provider: 'v8', reportsDirectory: '../../coverage/ui-browser',
+      reporter: ['text', 'html', 'clover', 'json', ['lcovonly', { projectRoot: fileURLToPath(new URL('../..', import.meta.url)) }]],
       include: ['src/components/**/*.tsx', 'src/utils.ts'],
       exclude: ['**/*.stories.tsx', '**/*.test.tsx'],
       thresholds: { statements: 75, branches: 60, functions: 70, lines: 75 },
