@@ -65,6 +65,13 @@ affected JobPulse hostname cache and verify browser loading after recovery.
 - **Frontend Issue**: Restore a known-good static deployment artifact immediately.
 - **Database Schema Issue**:
   - Migrations are forward-only. Do not edit applied migrations.
+  - Migration PRs rehearse the upgrade on a disposable, DB-only Supabase project.
+    CI pins the exact PR base migration set, seeds synthetic identities and job-tracking
+    data, then applies only the new migrations and checks that the original records and
+    ownership survive. Do not edit, remove, rename, or backdate applied migration history;
+    append a new migration. Changes to the rehearsal script or its fixtures also run
+    a smoke migration generated only inside the disposable project. The existing clean
+    rebuild and database tests still run.
   - Deploy a corrective forward migration to resolve issues.
 - **Data Recovery**:
   - Use `make backup` snapshots stored in `.backups/` for local disaster triage.
