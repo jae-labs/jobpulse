@@ -52,6 +52,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
         with:
           node-version-file: ".nvmrc"
+      - name: Check committed dotenv examples
+        run: |
+          curl -fsSL https://github.com/dotenv-linter/dotenv-linter/releases/download/v4.0.0/dotenv-linter-linux-x86_64.tar.gz -o "$RUNNER_TEMP/dotenv-linter.tar.gz"
+          printf '%s  %s\n' 9e2f1f6eb88a71ac15ef209f78f5a68644db82f132d2677112b4f80ec2bd2127 "$RUNNER_TEMP/dotenv-linter.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/dotenv-linter.tar.gz" -C "$RUNNER_TEMP" dotenv-linter
+          node scripts/check-env-examples.mjs "$RUNNER_TEMP/dotenv-linter"
+
       - name: Scan repository history for secrets
         run: |
           curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz -o /tmp/gitleaks.tar.gz
