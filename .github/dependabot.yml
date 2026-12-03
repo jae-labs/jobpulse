@@ -37,6 +37,10 @@ updates:
       - "luiz1361"
   - package-ecosystem: "uv"
     directory: "/services/scraper"
+    # Review a Supabase major upgrade explicitly before widening pyproject.toml.
+    ignore:
+      - dependency-name: "supabase"
+        versions: [">=3.0.0.dev0"]
     schedule:
       interval: "daily"
     cooldown:
