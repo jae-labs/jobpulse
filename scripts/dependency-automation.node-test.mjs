@@ -132,7 +132,11 @@ test('telemetry failures do not block CI checks', () => {
 test('coverage publishing runs only after successful main CI and does not gate PRs', () => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
   const publisher = jobs['publish-coverage'];
-  assert.equal(publisher.if, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  assert.equal(
+    publisher.if,
+    "${{ !cancelled() && needs.repository-checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+    'a successful main gate still permits coverage publishing when a PR-only upstream job is skipped',
+  );
   assert.equal(publisher.needs, 'repository-checks');
   assert.equal(publisher['continue-on-error'], true);
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });

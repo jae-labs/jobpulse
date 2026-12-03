@@ -250,7 +250,9 @@ jobs:
 
   publish-coverage:
     name: Publish coverage badge
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # The migration rehearsal is intentionally skipped on main pushes.
+    # Use the aggregate gate explicitly rather than inheriting the default success() check.
+    if: ${{ !cancelled() && needs.repository-checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: repository-checks
     continue-on-error: true
     runs-on: ubuntu-latest
