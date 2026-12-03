@@ -101,9 +101,10 @@ dispatch. PRs from forks or automation can require GitHub workflow approval; rep
 settings and GitHub event restrictions still apply. Actions are pinned to commits; dependency
 installation uses the committed lockfiles. Concurrency cancels older runs for the same workflow,
 event and ref. CI validates workflows with a checksum-verified actionlint release.
-The three verification jobs feed the required `repository-checks` merge gate.
+The verification jobs feed the required `repository-checks` merge gate. On PRs, the
+migration rehearsal and clean-schema tenant checks run in parallel on separate runners.
 
-Each verification job sends Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
+The code-quality, tenant, and scraper jobs send Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
 Actions secret is available; runs without the secret skip telemetry. A telemetry
 failure is visible in the Actions step but does not prevent the CI checks from running.
 
@@ -112,7 +113,8 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `check` | Code Quality & Build Check | Workflow validation, history secret scan, JavaScript audit, lint, TypeScript, coverage tests, production build, Storybook build, browser accessibility/interaction coverage and pinned Linux visual tests |
 | `tenant-isolation` | Tenant Isolation Guardrails | Disposable Supabase rebuild, migration lint, all SQL suites, crawl concurrency/recovery, TypeScript/Python schema parity, real account-deletion isolation |
 | `scraper-check` | Scraper Quality & Tests | Ruff lint/format, Pyright, locked Python dependency audit, installed wheel verification, locked Playwright Chromium/system dependencies, pytest |
-| `repository-checks` | Repository checks | Fails unless all three verification jobs succeed; provides the standardized merge gate |
+| `migration-rehearsal` | Migration Upgrade Rehearsal | PR only; rejects edits to applied migration history and exercises new migrations against synthetic rows in an isolated DB-only project |
+| `repository-checks` | Repository checks | Requires all verification jobs to succeed; only `migration-rehearsal` must be skipped on pushes to `main` and manual runs |
 | `publish-coverage` | Publish coverage badge | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
 
 CI resets its disposable stack. Local checks never reset a developer database.

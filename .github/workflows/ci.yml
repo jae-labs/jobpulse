@@ -114,8 +114,6 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
-        with:
-          fetch-depth: 2
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
         with:
@@ -124,13 +122,6 @@ jobs:
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # ratchet:supabase/setup-cli@v3.2.0
         with:
           version: 2.116.0
-      - name: Rehearse forward migration on existing synthetic data
-        if: github.event_name == 'pull_request'
-        timeout-minutes: 12
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_MERGE_SHA: ${{ github.sha }}
-        run: node scripts/test-migration-upgrade.mjs "$PR_BASE_SHA" "$PR_MERGE_SHA"
       - name: Rebuild schema and verify all database behavior
         run: |
           supabase start
@@ -163,6 +154,30 @@ jobs:
           function_pid=$!
           trap 'kill "$function_pid"' EXIT
           npm run db:test:account-deletion
+
+  migration-rehearsal:
+    name: Migration Upgrade Rehearsal
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # ratchet:actions/setup-node@v7.1.0
+        with:
+          node-version-file: ".nvmrc"
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # ratchet:supabase/setup-cli@v3.2.0
+        with:
+          version: 2.116.0
+      - name: Rehearse forward migration on existing synthetic data
+        timeout-minutes: 12
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_MERGE_SHA: ${{ github.sha }}
+        run: node scripts/test-migration-upgrade.mjs "$PR_BASE_SHA" "$PR_MERGE_SHA"
 
   scraper-check:
     name: Scraper Quality & Tests
@@ -216,14 +231,22 @@ jobs:
   repository-checks:
     name: Repository checks
     if: ${{ always() }}
-    needs: [check, tenant-isolation, scraper-check]
+    needs: [check, tenant-isolation, scraper-check, migration-rehearsal]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require all CI jobs to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          echo "$RESULTS" | jq -e --arg event "$EVENT_NAME" '
+            .["migration-rehearsal"] != null and all(to_entries[];
+              if .key == "migration-rehearsal" and ($event == "push" or $event == "workflow_dispatch")
+              then .value.result == "skipped"
+              else .value.result == "success"
+              end)
+          ' > /dev/null
 
   publish-coverage:
     name: Publish coverage badge

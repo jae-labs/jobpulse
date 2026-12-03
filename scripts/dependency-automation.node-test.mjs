@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
@@ -25,14 +26,77 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(workflow.concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (name !== 'repository-checks' && name !== 'publish-coverage') assert.equal(job.if, undefined);
+    if (!['repository-checks', 'publish-coverage', 'migration-rehearsal'].includes(name)) {
+      assert.equal(job.if, undefined);
+    }
   }
   const gate = workflow.jobs['repository-checks'];
   assert.equal(gate.if, '${{ always() }}');
-  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check']);
-  assert.match(gate.steps[0].run, /all\(\.\[\]; \.result == "success"\)/);
+  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check', 'migration-rehearsal']);
   assert.match(workflow.jobs.check.steps.map((step) => step.run).join('\n'), /pnpm install --frozen-lockfile/);
   assert.match(workflow.jobs['scraper-check'].steps.map((step) => step.run).join('\n'), /uv lock --check/);
+});
+
+test('migration rehearsal is PR-only and independent of the clean tenant suite', () => {
+  const { jobs } = readYaml('.github/workflows/ci.yml');
+  const tenant = jobs['tenant-isolation'];
+  const rehearsal = jobs['migration-rehearsal'];
+  assert.equal(tenant.needs, undefined);
+  assert.equal(rehearsal.needs, undefined);
+  assert.equal(rehearsal.if, "github.event_name == 'pull_request'");
+  assert.equal(rehearsal['runs-on'], tenant['runs-on']);
+  const setup = rehearsal.steps.filter((step) => step.uses);
+  const oldSetup = tenant.steps.filter((step) => /^(Checkout|Set up Node.js|Set up Supabase CLI)$/.test(step.name));
+  assert.deepEqual(setup.map((step) => step.uses), oldSetup.map((step) => step.uses));
+  assert.equal(setup[0].with['fetch-depth'], 2);
+  assert.deepEqual(setup.slice(1).map((step) => step.with), oldSetup.slice(1).map((step) => step.with));
+  const command = rehearsal.steps.find((step) => step.name === 'Rehearse forward migration on existing synthetic data');
+  assert.equal(command['timeout-minutes'], 12);
+  assert.deepEqual(command.env, {
+    PR_BASE_SHA: '${{ github.event.pull_request.base.sha }}',
+    PR_MERGE_SHA: '${{ github.sha }}',
+  });
+  assert.equal(command.run, 'node scripts/test-migration-upgrade.mjs "$PR_BASE_SHA" "$PR_MERGE_SHA"');
+  assert.ok(tenant.steps.some((step) => step.run?.includes('supabase db reset --local')));
+  assert.equal(tenant.steps.some((step) => step.run?.includes('test-migration-upgrade.mjs')), false);
+});
+
+test('the aggregate only permits the named skip outside pull requests', (t) => {
+  const { jobs } = readYaml('.github/workflows/ci.yml');
+  const gate = jobs['repository-checks'].steps[0];
+  assert.equal(gate.env.EVENT_NAME, '${{ github.event_name }}');
+  const filter = /jq -e --arg event "\$EVENT_NAME" '([\s\S]+?)' > \/dev\/null/.exec(gate.run)?.[1];
+  assert.ok(filter, 'Verify the actual jq policy from the required workflow gate');
+  if (spawnSync('jq', ['--version']).error?.code === 'ENOENT') {
+    // GitHub's Ubuntu runners provide jq; local developers can still run the structural tests without it.
+    t.skip('jq is not installed');
+    return;
+  }
+  for (const [event, migration, tenant, expected] of [
+    ['pull_request', 'success', 'success', true],
+    ['pull_request', 'skipped', 'success', false],
+    ['pull_request', 'failure', 'success', false],
+    ['pull_request', 'cancelled', 'success', false],
+    ['pull_request', undefined, 'success', false],
+    ['push', 'skipped', 'success', true],
+    ['workflow_dispatch', 'skipped', 'success', true],
+    ['push', 'skipped', 'failure', false],
+    ['push', 'skipped', 'skipped', false],
+    ['push', 'failure', 'success', false],
+    ['merge_group', 'skipped', 'success', false],
+  ]) {
+    const results = {
+      check: { result: 'success' },
+      'scraper-check': { result: 'success' },
+      'tenant-isolation': { result: tenant },
+      ...(migration && { 'migration-rehearsal': { result: migration } }),
+    };
+    const result = spawnSync('jq', ['-e', '--arg', 'event', event, filter], {
+      input: JSON.stringify(results),
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, expected ? 0 : 1, `${event}/${migration}/${tenant}: ${result.stderr}`);
+  }
 });
 
 test('CI validates workflows and pins every action to a full commit SHA', () => {
@@ -51,7 +115,7 @@ test('telemetry failures do not block CI checks', () => {
   const workflow = readYaml('.github/workflows/ci.yml');
   assert.equal(workflow.env.HAS_HONEYCOMB_KEY, "${{ secrets.HONEYCOMB_API_KEY != '' }}");
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (name === 'repository-checks' || name === 'publish-coverage') {
+    if (['repository-checks', 'publish-coverage', 'migration-rehearsal'].includes(name)) {
       assert.ok(job.steps.every((step) => step['continue-on-error'] !== true));
       continue;
     }
