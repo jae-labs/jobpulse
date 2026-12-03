@@ -32,7 +32,7 @@ jobs:
         with:
           fail-on-severity: high
           fail-on-scopes: runtime, development, unknown
-          license-check: false
+          license-check: true
           comment-summary-in-pr: never
 
       - name: Distinguish reported advisories from review errors
