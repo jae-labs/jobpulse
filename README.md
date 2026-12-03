@@ -9,12 +9,15 @@
 <p align="center">
   <a href="https://jobpulse.justanother.engineer"><img src="https://img.shields.io/badge/site-live-267D62" alt="Website" /></a>
   <a href="https://github.com/jae-labs/jobpulse/actions/workflows/ci.yml"><img src="https://github.com/jae-labs/jobpulse/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://app.codecov.io/gh/jae-labs/jobpulse"><img src="https://codecov.io/gh/jae-labs/jobpulse/branch/main/graph/badge.svg" alt="Frontend and UI test coverage" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/jae-labs/jobpulse" alt="License" /></a>
   <a href="https://github.com/jae-labs/jobpulse/issues"><img src="https://img.shields.io/github/issues/jae-labs/jobpulse" alt="GitHub issues" /></a>
   <a href="https://github.com/jae-labs/jobpulse/stargazers"><img src="https://img.shields.io/github/stars/jae-labs/jobpulse" alt="GitHub stars" /></a>
   <a href="https://github.com/jae-labs/jobpulse/network"><img src="https://img.shields.io/github/forks/jae-labs/jobpulse" alt="GitHub forks" /></a>
   <a href="https://buymeacoffee.com/luiz1361"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-donate-orange.svg?logo=buymeacoffee" alt="Buy Me A Coffee" /></a>
 </p>
+
+The coverage badge measures the frontend and UI tests on `main`; it does not include the Python scraper, SQL, or standalone Node scripts. Download `test-coverage` from the [CI run](https://github.com/jae-labs/jobpulse/actions/workflows/ci.yml) to inspect its report.
 
 JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects Irish vacancies, calculates a separate match score for each candidate, and tracks each person's application status. The scraper runs locally; the dashboard reads user-scoped data through Supabase Auth and row-level security.
 

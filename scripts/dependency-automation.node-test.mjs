@@ -25,7 +25,7 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(workflow.concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (name !== 'repository-checks') assert.equal(job.if, undefined);
+    if (name !== 'repository-checks' && name !== 'publish-coverage') assert.equal(job.if, undefined);
   }
   const gate = workflow.jobs['repository-checks'];
   assert.equal(gate.if, '${{ always() }}');
@@ -51,7 +51,7 @@ test('telemetry failures do not block CI checks', () => {
   const workflow = readYaml('.github/workflows/ci.yml');
   assert.equal(workflow.env.HAS_HONEYCOMB_KEY, "${{ secrets.HONEYCOMB_API_KEY != '' }}");
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (name === 'repository-checks') {
+    if (name === 'repository-checks' || name === 'publish-coverage') {
       assert.ok(job.steps.every((step) => step['continue-on-error'] !== true));
       continue;
     }
@@ -63,4 +63,24 @@ test('telemetry failures do not block CI checks', () => {
       assert.notEqual(step['continue-on-error'], true, `${name}: ${step.name} must remain blocking`);
     }
   }
+});
+
+test('coverage publishing runs only after successful main CI and does not gate PRs', () => {
+  const { jobs } = readYaml('.github/workflows/ci.yml');
+  const publisher = jobs['publish-coverage'];
+  assert.equal(publisher.if, "github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  assert.equal(publisher.needs, 'repository-checks');
+  assert.equal(publisher['continue-on-error'], true);
+  assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
+  assert.equal(publisher.steps.some((step) => step.uses?.startsWith('honeycombio/')), false);
+
+  const artifact = jobs.check.steps.find((step) => step.name === 'Upload coverage report');
+  const download = publisher.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'));
+  assert.equal(artifact.with.name, 'test-coverage');
+  assert.equal(download.with.name, artifact.with.name);
+  assert.equal(download.with['run-id'], undefined);
+  const upload = publisher.steps.find((step) => step.uses?.startsWith('codecov/codecov-action@'));
+  assert.equal(upload.with.use_oidc, true);
+  assert.equal(upload.with.disable_search, true);
+  assert.deepEqual(upload.with.files.split(','), ['coverage/lcov.info', 'coverage/ui-browser/lcov.info']);
 });
