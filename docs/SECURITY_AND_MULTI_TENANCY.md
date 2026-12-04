@@ -123,9 +123,9 @@ to `main`, including frontend-only changes, against a clean database with every 
 same job auto-discovers all top-level `supabase/tests/*.sql`, so adding a suite
 does not require editing a hardcoded CI file list.
 
-Direct pushes and history rewriting follow [maintainer preferences](../AGENTS.md#maintainer-preferences);
-pull requests are optional. Complete the [required verification contract](../AGENTS.md#required-verification)
-before publishing and verify all jobs in the [CI gate inventory](STANDARDS_AND_CONVENTIONS.md#ci-gates).
+All code changes go through a pull request with passing CI checks, following [maintainer preferences](../AGENTS.md#maintainer-preferences).
+Complete the [required verification contract](../AGENTS.md#required-verification)
+before opening or updating a PR and verify all jobs in the [CI gate inventory](STANDARDS_AND_CONVENTIONS.md#ci-gates) before merging.
 Migration lint and generated-type parity execute inside the tenant job.
 Hooks can be skipped locally; the workflow does not configure GitHub branch protection.
 Do not claim enforcement from workflow configuration alone.

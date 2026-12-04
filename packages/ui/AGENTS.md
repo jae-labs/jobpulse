@@ -37,8 +37,8 @@ tokens. The repository [AGENTS.md](../../AGENTS.md) and its required verificatio
 
 ## Stories and regression evidence
 
-- Use Vitest 5 for application, UI unit and UI browser tests. Keep its browser, coverage and UI packages on
-  matching versions; use Storybook addons that support the installed Vitest major.
+- Keep Vitest and its browser, coverage, and UI packages on matching major versions across application,
+  UI unit, and UI browser tests; use Storybook addons that support the installed Vitest major.
 
 - Every public primitive needs prop documentation, representative variants and applicable disabled, invalid,
   read-only, long-content and responsive states. Use the closest existing story page.

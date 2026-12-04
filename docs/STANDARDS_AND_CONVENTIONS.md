@@ -88,9 +88,8 @@ Follow [maintainer preferences](../AGENTS.md#maintainer-preferences). Guides and
 behavior, location, procedure and rationale. Update affected guides with code changes. Keep change history,
 personal attribution, approval anecdotes, editorial dates and past PR/commit references out of maintained prose.
 
-Direct pushes are supported and PRs are optional. Rebase, squash and rewrite branch history as needed;
-use `git push --force-with-lease` when publishing rewritten history. Inspect the remote before publishing,
-run required local checks, and verify CI for the published source. Applied database migrations remain immutable.
+All code changes must go through a pull request with passing CI checks; merge only after CI passes.
+Run required local checks before opening or updating a PR, and verify CI before merging. Applied database migrations remain immutable.
 Use focused commit subjects that identify the behavior changed.
 
 ### CI gates
