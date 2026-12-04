@@ -29,7 +29,7 @@ describe('ErrorBoundary', () => {
         </ErrorBoundary>
       );
       const reload = await screen.findByRole('button', { name: 'Reload page' });
-      expect(screen.queryByText(/example.com/)).not.toBeInTheDocument();
+      expect(screen.queryByText('example.com', { exact: false })).not.toBeInTheDocument();
       fireEvent.click(reload);
       expect(reloadPage).toHaveBeenCalledTimes(1);
       expect(onReset).not.toHaveBeenCalled();

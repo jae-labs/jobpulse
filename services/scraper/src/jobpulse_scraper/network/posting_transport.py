@@ -60,6 +60,7 @@ class PostingTransport:
                 connection.sock = socket.create_connection((address, connection.port), timeout=5)
                 if parsed.scheme == "https":
                     context = ssl.create_default_context() if verify else ssl._create_unverified_context()
+                    context.minimum_version = ssl.TLSVersion.TLSv1_2
                     connection.sock = context.wrap_socket(connection.sock, server_hostname=parsed.hostname)
                 path = (parsed.path or "/") + ("?" + parsed.query if parsed.query else "")
                 connection.request(

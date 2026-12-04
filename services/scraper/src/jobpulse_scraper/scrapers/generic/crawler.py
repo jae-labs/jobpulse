@@ -378,7 +378,8 @@ def _crawl_employer(
                 )
 
         # Use the CoreHR form flow for discovered CoreHR tenants.
-        if not opportunities and "corehr.com" in discovered_url.lower():
+        discovered_host = (urlparse(discovered_url).hostname or "").lower()
+        if not opportunities and (discovered_host == "corehr.com" or discovered_host.endswith(".corehr.com")):
             try:
                 from jobpulse_scraper.scrapers.core.corehr import fetch_corehr_results
 

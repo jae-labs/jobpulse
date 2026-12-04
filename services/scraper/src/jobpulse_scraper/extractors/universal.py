@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from typing import Any
+from urllib.parse import urlparse
 
 from jobpulse_scraper.engine.description_quality import has_description_body
 from jobpulse_scraper.extractors.api_details import extract_api_job_spec
@@ -27,23 +28,24 @@ def extract_universal_job_spec(url: str, company: str, title: str, page: Any = N
     if not url or not url.startswith("http"):
         return {}
     url_l = url.lower()
+    host = (urlparse(url).hostname or "").lower()
     api_spec = extract_api_job_spec(url, company)
     if api_spec.get("description"):
         return api_spec
-    if "jobsireland.ie/" in url_l:
+    if host == "jobsireland.ie" or host.endswith(".jobsireland.ie"):
         return extract_jobsireland_job_spec(url)
-    if "jobs.smartrecruiters.com/" in url_l:
+    if host == "jobs.smartrecruiters.com":
         return extract_smartrecruiters_job_spec(url)
     if url_l.endswith(".pdf") or "booklet" in url_l:
         pdf_res = extract_pdf_job_spec(url, title)
         if pdf_res and has_description_body(pdf_res.get("description")):
             return pdf_res
-    if "publicjobs.tal.net" in url:
+    if host == "publicjobs.tal.net" or host.endswith(".publicjobs.tal.net"):
         # Import lazily to prevent circular dependencies
         from jobpulse_scraper.scrapers.core.publicjobs import extract_publicjobs_detail
 
         return extract_publicjobs_detail(url, title)
-    if "myworkdayjobs.com" in url_l or "workday" in url_l:
+    if host == "myworkdayjobs.com" or host.endswith(".myworkdayjobs.com") or "workday" in url_l:
         wd_res = extract_workday_cxs_job_spec(url, title)
         if wd_res and has_description_body(wd_res.get("description")):
             return wd_res

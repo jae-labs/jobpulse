@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from html.parser import HTMLParser
 from urllib.parse import urljoin
 
 from jobpulse_scraper.config.loader import PUBLICJOBS_URL
@@ -12,6 +13,46 @@ from jobpulse_scraper.database.repository import save_jobs_batch, update_source_
 from jobpulse_scraper.engine.text_cleaner import clean_text
 from jobpulse_scraper.network.http_client import fetch_page
 
+_SKIP_TAGS = frozenset({"script", "style", "nav", "header", "footer"})
+
+
+class _StripIgnoredTagsParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self._skip_depth = 0
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() in _SKIP_TAGS:
+            self._skip_depth += 1
+        elif self._skip_depth == 0:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() in _SKIP_TAGS and self._skip_depth > 0:
+            self._skip_depth -= 1
+        elif self._skip_depth == 0:
+            self.parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if self._skip_depth == 0:
+            self.parts.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        if self._skip_depth == 0:
+            self.parts.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if self._skip_depth == 0:
+            self.parts.append(f"&#{name};")
+
+
+def _strip_ignored_tags(raw_html: str) -> str:
+    parser = _StripIgnoredTagsParser()
+    parser.feed(raw_html)
+    parser.close()
+    return "".join(parser.parts)
+
 
 def extract_publicjobs_detail(job_url: str, title: str) -> dict[str, str]:
     """Extract department, location, contract, and full role summary from a PublicJobs vacancy page."""
@@ -19,12 +60,7 @@ def extract_publicjobs_detail(job_url: str, title: str) -> dict[str, str]:
         jp = fetch_page(job_url)
         if not jp:
             return {}
-        no_s = re.sub(
-            r"<(?:script|style|nav|header|footer)[^>]*>.*?</(?:script|style|nav|header|footer)>",
-            " ",
-            jp,
-            flags=re.DOTALL | re.IGNORECASE,
-        )
+        no_s = _strip_ignored_tags(jp)
         cl = clean_text(no_s)
 
         dept_m = re.search(

@@ -8,8 +8,6 @@ API is gone, so the list pages are read directly. Only Irish postings are kept.
 
 from __future__ import annotations
 
-import re
-
 from jobpulse_scraper.contracts import SyncReport
 from jobpulse_scraper.database.repository import IngestionIncompleteError, save_jobs_batch, update_source_status
 from jobpulse_scraper.network.http_client import fetch_page
@@ -23,9 +21,6 @@ from jobpulse_scraper.scrapers.parsers.google_core import extract_google_items a
 _LIST_URL = "https://www.google.com/about/careers/applications/jobs/results?q=Ireland&page={page}"
 _JOB_URL = "https://www.google.com/about/careers/applications/jobs/results/{job_id}"
 _MAX_PAGES = 40
-
-_SCRIPT = re.compile(r"<script[^>]*>(.*?)</script>", re.S)
-_DS1_DATA = re.compile(r"data:(\[.*?\]), sideChannel", re.S)
 
 
 def sync_google(max_pages: int = _MAX_PAGES) -> SyncReport:

@@ -311,12 +311,15 @@ def strip_cookie_boilerplate(text: str) -> str:
         cleaned,
         flags=re.IGNORECASE,
     )
-    cleaned = re.sub(
-        r"(?:Apply now\s*[»>]\s*|Apply now\s*|Apply Now\s*|Start apply with LinkedIn\s*|Start Please wait\.{1,3}\s*)+$",
-        " ",
-        cleaned,
+    trailing_apply_re = re.compile(
+        r"(?:Apply now(?:\s*[»>])?|Start apply with LinkedIn|Start Please wait\.{1,3})\s*$",
         flags=re.IGNORECASE,
     )
+    while True:
+        trimmed = trailing_apply_re.sub("", cleaned)
+        if trimmed == cleaned:
+            break
+        cleaned = trimmed
     cleaned = re.sub(r"^\s*Apply now\s*[»>]\s*", " ", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"^\s*Skip to main content\s*", " ", cleaned, flags=re.IGNORECASE)
     cleaned = re.sub(r"[ \t\r\f\v]+", " ", cleaned)

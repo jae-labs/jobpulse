@@ -14,6 +14,7 @@ env.useWasmCache = false;
 wasm.proxy = false;
 let extractorPromise: ReturnType<typeof pipeline<'feature-extraction'>> | undefined;
 self.onmessage = async (event: MessageEvent<string>) => {
+  if (event.origin && event.origin !== self.location.origin) return;
   try {
     const extractor = await (extractorPromise ??= pipeline(
       "feature-extraction",

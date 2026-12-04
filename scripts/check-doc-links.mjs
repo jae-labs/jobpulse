@@ -24,7 +24,13 @@ export function markdownAnchors(text) {
   const anchors = new Set();
   const counts = new Map();
   for (const match of prose(text).matchAll(/^ {0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/gm)) {
-    const slug = match[1].toLowerCase().replace(/<[^>]*>/g, '')
+    let stripped = match[1].toLowerCase();
+    let prev;
+    do {
+      prev = stripped;
+      stripped = stripped.replace(/<[^>]*>/g, '');
+    } while (stripped !== prev);
+    const slug = stripped
       .replace(/[^\p{L}\p{N}_\-\s]/gu, '').replace(/\s/g, '-');
     const count = counts.get(slug) ?? 0;
     anchors.add(count ? slug + '-' + count : slug);
