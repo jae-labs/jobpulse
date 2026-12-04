@@ -2,104 +2,70 @@
 
 ## Mission
 
-- Treat this repository as production frontend infrastructure for JobPulse.
+- Treat this repository as production infrastructure for JobPulse (frontend, Supabase schema/RLS, and Python scraper).
 - Optimize for high performance, customizable dashboard layout, responsive hairline dark UI,
   and robust Supabase data synchronization.
 - Maintain strict TypeScript type safety and quick verification cycles.
 
 ## Maintainer Preferences
 
-- Documentation and code comments describe the current system: what it does, where it lives,
-  how to use or change it, and why its constraints exist. Write in present tense.
+- Documentation and code comments describe the current system in present tense: what it does,
+  where it lives, how to use or change it, and why its constraints exist.
 - Do not include development timelines, personal names or attribution, approval anecdotes,
   editorial dates, past PR or commit references, before/after narratives, or historical reports.
   Keep technical identifiers, operational commands, and domain data accurate.
 - Express regression guidance as behavior contracts linked to executable tests, without incident
   narratives or finding IDs. Preserve negative security tests and database invariants.
-- Direct pushes are the normal Git workflow; pull requests are optional. History rewriting and
-  force pushes are supported. Use `git push --force-with-lease` when publishing rewritten branch
-  history, inspect the remote state first, and run the required checks before publishing.
-- Git history rewriting does not permit editing applied database migrations, bypassing checks,
-  exposing secrets, or resetting developer data. Hosted schema and configuration changes remain
-  separate from publishing source.
+- All code changes must go through a pull request with passing CI checks; merge only after CI passes.
+  Run required local checks before opening or updating a PR.
+- Every time code changes, scan and update affected docs, tests, and CI workflows in the same change.
+- Never edit applied database migrations, bypass checks, expose secrets, or reset developer data.
+  Hosted schema and configuration changes remain separate from publishing source.
 - Apply these preferences to READMEs, guides, agent instructions, templates, and code comments.
   If a requested behavior conflicts with an unclear preference, ask a focused question and update
   the authoritative instructions with the answer.
 
 ## Start Here
 
-- Install local tooling: `mise install`
+- Use the Node version in `.nvmrc` and the pnpm version in `package.json`.
 - Install dependencies: `pnpm install`
-- Install Git hooks: `npm run prepare` (or `lefthook install`)
-- Start local development: `make dev` (or `npm run dev`)
-  - Starts the local Supabase Docker stack and Vite.
-  - Uses local URL and keys at runtime; no hosted `.env` values are needed.
+- Install Git hooks: `pnpm run prepare` (or `lefthook install`); run manually with `lefthook run pre-commit`
+- Start local development: `make dev` (or `pnpm run dev`)
+  - Starts the local Supabase Docker stack and Vite using local URL/keys (no hosted `.env` needed).
   - Prompts to restore the newest `.backups/` snapshot when one exists.
 - Use `make help` to discover local database, backup, and Storage commands.
-- Use `npm run dev:hosted` only when intentionally developing against hosted
-  Supabase credentials configured in `.env`.
-- Optional pre-commit hook run: `lefthook run pre-commit`
-- Full local completion gate: `make check` (`npm run check` is frontend-only)
-- UI component catalog: `make storybook` (or `npm run storybook`); verify changes with `npm run build-storybook`
+- Use `pnpm run dev:hosted` only when intentionally developing against hosted Supabase credentials in `.env`.
+- Full local completion gate: `make check` (`pnpm run check` is frontend-only).
+- UI component catalog: `make storybook` (or `pnpm run storybook`); verify changes with `pnpm run build-storybook`.
 
 ## Required Verification
 
 ### Scraper measurement and improvement process
 
-- Every scrape is a measurement opportunity. `make scrape` and durable worker
-  commands automatically archive a source report alongside their ignored logs.
-  Report failures remain visible and fail the command without undoing crawl work.
-- Start with `make scrape ARGS="--limit 10 --concurrency 2"`. After reviewing
-  outcomes and confirming no new denials or worsening failures, raise the next
-  bounded batch to at most 50 tasks and four concurrent slots. Review each log
-  and generated report before increasing either bound. Track the configured source set,
-  attempted sources, retries, dead work and outstanding detail/vector tasks.
-- A batch is a review checkpoint, not an automatic retry loop: inspect
-  `task_finished` statuses and per-source acquisition summaries, record useful
-  route/parser/throttle findings in the ignored campaign checkpoint, then choose
-  the next batch from due queue work without overriding six-hour/remote cooldowns.
-  Include source count and status, requests/rates/denials, opportunities/writes
-  (label cross-source sums as observations), and description coverage in each
-  checkpoint. Separate blocked, unsupported, failed and verified-empty outcomes.
-- Use public-page evidence and bounded probes before changing routes or parsers.
-  Add a focused synthetic fixture and run the relevant checks before remeasuring;
-  do not infer a safe request quota from a denial ordinal or a successful sample.
-  When a source redirects or changes its page, verify the replacement route from
-  the employer's first-party careers page. Treat challenges and captchas as
-  blocked outcomes; do not bypass them or rotate identities to evade controls.
-- Compare accuracy and completeness with speed: verify job identities, published
-  opportunity counts, pagination and detail-body coverage. Missing salary or other
-  unpublished fields stay unknown. A quicker failure or empty result is not an
-  extraction improvement. Keep candidate matching separate.
-- Evaluate the two-hour complete-cycle target using eligible source coverage,
-  detail-body coverage, pending queue growth and actual elapsed time. Measure host
-  pacing, network, extraction, persistence and vector stages separately; inclusive
-  stages overlap and cannot be summed as wall time. A budget stop or faster failure
-  does not establish completeness. Prefer verified route/body reuse and supported
-  pagination filters before increasing request rates. Validate host tuning with a
-  bounded sample, preserve automatic backoff and treat an accepted sample as evidence,
-  never a guaranteed quota.
-- Measure transport mix, request rates, denials and requests preceding throttling.
-  Reuse verified source preferences and cooldown evidence. Change one adapter or
-  policy at a time, add a meaningful synthetic regression, run the relevant gates,
-  then remeasure a bounded source sample. Never bypass remote cooldowns to finish
-  a campaign, and never interpret a short successful sample as a guaranteed quota.
-- Maintain current process details in `docs/OPERATIONS.md` and implementation
-  contracts in `docs/SCRAPER_ARCHITECTURE.md`. Keep operational run artifacts
-  ignored; document reproducible behavior and tests, not incident narratives.
+- Treat every scrape as a measurement checkpoint (`make scrape` and durable workers archive a source report
+  alongside ignored logs; report failures stay visible without undoing crawl work).
+- Start bounded batches at `make scrape ARGS="--limit 10 --concurrency 2"`, review logs and reports before
+  raising bounds (at most 50 tasks and 4 concurrent slots), and never override remote/six-hour cooldowns or
+  infer safe quotas from a short successful sample.
+- Use public-page evidence and bounded probes before changing routes or parsers; add a synthetic fixture and
+  run relevant checks before remeasuring. Treat challenges/captchas as blocked outcomes—never bypass or rotate
+  identities.
+- Evaluate accuracy and completeness alongside speed (job identities, counts, pagination, detail-body coverage;
+  unpublished fields stay unknown). Keep operational run artifacts ignored and maintain detailed process rules
+  in [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and contracts in [`docs/SCRAPER_ARCHITECTURE.md`](docs/SCRAPER_ARCHITECTURE.md).
 
 ### Completion gates
 
-Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests
-and production build (`npm run check`), plus scraper Ruff, Pyright and pytest.
+Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
+and production build (`pnpm run check`), plus scraper Ruff, Pyright, and pytest.
 
 Additional gates:
-- UI package changes: `npm run build-storybook`, `npm run test:ui` and `npm run test:ui:visual`.
-  CI runs the catalog build, blocking accessibility/interaction tests and pinned Linux visual checks.
+
+- UI package changes: `pnpm run build-storybook`, `pnpm run test:ui`, and `pnpm run test:ui:visual`.
   Update visual fixtures only for intentional changes and inspect every changed screenshot.
-- Scraper package changes: `make scrape-package`; durable crawl/worker changes: `npm run db:test:crawl`.
-- Every completed change: `npm run db:test:tenancy`; never reset a developer database to pass it.
-- Database or matching changes: all SQL suites via `npm run db:test`, plus the relevant integration checks in [Release & Recovery](docs/RELEASE_AND_RECOVERY.md).
+- Scraper package changes: `make scrape-package`; durable crawl/worker changes: `pnpm run db:test:crawl`.
+- Every completed change: `pnpm run db:test:tenancy`; never reset a developer database to pass it.
+- Database or matching changes: all SQL suites via `pnpm run db:test`, plus the relevant integration checks in [Release & Recovery](docs/RELEASE_AND_RECOVERY.md).
 
 ## Repo Shape & Routing
 
@@ -107,11 +73,11 @@ Additional gates:
 | --- | --- |
 | App shell and navigation | `src/main.tsx`, `src/App.tsx`, `src/components/dashboard/navigation.ts` |
 | Views and charts | `src/components/`; detailed topology in [Components](docs/COMPONENTS.md) |
-| Shared design system | `packages/ui/src/index.ts`, `tokens.css`; read [package agent rules](packages/ui/AGENTS.md) and [design guide](packages/ui/DESIGN.md) before edits |
+| Shared design system | `packages/ui/src/index.ts`, `packages/ui/src/tokens.css`; read [package agent rules](packages/ui/AGENTS.md) and [design guide](packages/ui/DESIGN.md) before edits |
 | Server state | `src/hooks/useQueries.ts`, domain query hooks, `src/lib/queryKeys.ts` |
-| Profiles and scoring | `src/lib/userProfile.ts`, `defaultProfile.ts`, `src/components/profile/` |
+| Profiles and scoring | `src/lib/userProfile.ts`, `src/lib/defaultProfile.ts`, `src/components/profile/` |
 | Localization | `src/lib/i18n.ts`, `src/locales/{en,pt-BR}/translation.json` |
-| Database | `supabase/migrations/`, `config.toml`; generated models in `src/types/database.types.ts` and `services/scraper/src/jobpulse_scraper/database/models.py` |
+| Database | `supabase/migrations/`, `supabase/config.toml`; generated models in `src/types/database.types.ts` and `services/scraper/src/jobpulse_scraper/database/models.py` |
 | Scraper | `services/scraper/app.py`, `services/scraper/src/jobpulse_scraper/{config,scrapers,pipeline,engine,database,network,runtime,server}/` |
 
 Pipeline statuses are `new`, `applied`, `interviewing`, `rejected`, `not_interested`.
@@ -119,12 +85,9 @@ Saved is the independent owner-only `is_saved` bookmark, not a stage.
 
 ## Documentation & Progressive Discovery
 
-[`docs/README.md`](docs/README.md) is the canonical documentation index. It classifies every maintained
-guide by owner, trigger, and source-of-truth status so agents can load only the material relevant to a change.
-Use the table below as the fast routing layer; use the index when a task crosses domains or when adding,
-renaming, consolidating, or retiring documentation.
-
-Consult the relevant guides progressively based on the task domain:
+[`docs/README.md`](docs/README.md) is the canonical documentation index. Use the table below as the fast
+routing layer; consult the index when a task crosses domains or when adding, renaming, consolidating, or
+retiring documentation.
 
 | Domain / Task | Document | Read When / Trigger | Key Invariants |
 | --- | --- | --- | --- |
@@ -142,153 +105,51 @@ Consult the relevant guides progressively based on the task domain:
 | **Release & Recovery** | [`docs/RELEASE_AND_RECOVERY.md`](docs/RELEASE_AND_RECOVERY.md) | Pre-deployment verification, launch gates, or incident response | Follow Required Verification; verify backup snapshots before schema changes. |
 | **Regression Prevention** | [`docs/REGRESSION_PREVENTION.md`](docs/REGRESSION_PREVENTION.md) | Changing private data flows, matching, telemetry, catalog queries, or removing old code | Preserve the behavior-to-test matrix; remove redundant paths without removing safety evidence. |
 
-Progressive discovery index: [`docs/`](docs/).
-
 ### Documentation maintenance
 
-- Before adding a guide, first extend the closest maintained guide when the topic has the same owner and
-  lifecycle. Create a new document only for an independently maintained subsystem or operational runbook
-  with its own change trigger.
-- Every new, renamed, consolidated, or retired guide must update [`docs/README.md`](docs/README.md), this
-  routing table when its trigger changes, and any affected README links in the same change. Give the index an
-  accurate trigger, owner/source-of-truth statement, and current policy status.
-- Keep guides concise and current. Remove obsolete narratives and consolidate overlapping guidance.
-  Preserve applied migrations, executable regression tests, and valid private recovery snapshots.
-- When behavior, commands, configuration, boundaries, or standards change, review the relevant guide
-  and update it in the same change. Verification summaries identify the guides reviewed. Keep normative completion gates in Required
-  Verification; other guides link to that section and explain how their checks work.
-- Run `npm run lint` after documentation changes. Its documentation check verifies links, anchors,
-  package scripts, source paths, CI job declarations and complete index metadata. It does not establish
-  architectural truth or runtime readiness; tie important guardrails to executable enforcement.
+- Extend the closest maintained guide before adding a new one. Update [`docs/README.md`](docs/README.md),
+  this routing table, and affected README links in the same change when adding, renaming, or retiring a guide.
+- Keep normative completion gates in [Required Verification](#required-verification); other guides link here.
+- Run `pnpm run lint` after documentation changes to verify links, anchors, scripts, source paths, CI jobs, and index metadata.
 
 ## Make Changes Safely
 
-- Prefer small, focused diffs.
-- Preserve component boundaries; avoid inflating `App.tsx` with view-specific state.
-- Manage server state, caching, optimistic mutations, and background synchronization via TanStack Query hooks in
-  `src/hooks/useQueries.ts` instead of manual `useState`/`useEffect` data fetchers.
-- Keep Supabase database queries and mutations strongly typed via `src/types/database.types.ts` and `src/types/job.ts`.
-- Never hardcode user-facing copy; consume string keys through `useTranslation().t` and format dates and numbers
-  via `formatDate` and `formatNumber`.
-- Never expose service role or privileged backend credentials to frontend client code;
-  use only `VITE_SUPABASE_*` publishable keys.
-- Preserve accessibility and keyboard shortcuts (e.g., `Cmd+K` / `Ctrl+K` for the Command Menu).
-- Keep chart tooltips focused on labels and values. Do not add repeated “Click to view” hints; retain
-  keyboard-accessible interactions and visible focus on chart targets.
-- Prevent forced synchronous reflows: read CSS variables through `getCachedCssVar` in `src/lib/chartTheme.ts`
-  rather than `getComputedStyle(document.documentElement)` in render lifecycles.
-- Disable continuous animation loops (`isAnimationActive={false}`) on multi-chart dashboard surfaces.
-- Preserve ref callback stability in virtualized lists via `getCardRefCallback(id)` to prevent commit-phase thrashing.
-- Maintain responsive layout across desktop and mobile screens.
-- Use semantic `--ds-*` tokens and `@jae-labs/ui` primitives for new UI.
-  Do not introduce raw hex or one-off structural colors in route components.
-- Keep `packages/ui/` free of JobPulse domain imports, Supabase, routes,
-  and translation hooks so it remains reusable across workspace applications.
+- Prefer small, focused diffs; keep `App.tsx` lean and manage server state via TanStack Query hooks in `src/hooks/useQueries.ts`.
+- Keep Supabase queries/mutations strongly typed via `src/types/database.types.ts` and `src/types/job.ts`.
+- Consume all user-facing copy via `useTranslation().t` and format dates/numbers via `formatDate`/`formatNumber`.
+- Never expose service-role or privileged backend credentials to frontend code; use only `VITE_SUPABASE_*` publishable keys.
+- Preserve accessibility, keyboard shortcuts (`Cmd+K`/`Ctrl+K`), and responsive layout; keep chart tooltips focused on labels/values without repeated "Click to view" hints.
+- Prevent forced reflows (`getCachedCssVar` in `src/lib/chartTheme.ts`), keep `isAnimationActive={false}` on multi-chart surfaces, and preserve `getCardRefCallback(id)` in virtualized lists.
+- Use semantic `--ds-*` tokens and `@jae-labs/ui` primitives for new UI; keep `packages/ui/` free of JobPulse domain imports, Supabase, routes, and translation hooks.
 
 ## Update Triggers
 
-- If database tables, RLS, or schema change: create a forward migration
-  (`npm run db:migration <name>`), test the complete chain with a reset on a disposable local stack,
-  synchronize both TypeScript and Python types together (`make db-types` or `npm run db:types`),
-  verify parity across both codebases (`git diff src/types/database.types.ts services/scraper/src/jobpulse_scraper/database/models.py`),
-  inspect parity against remote (`npm run db:diff`), and follow the release guide for hosted application.
-  Never edit an applied migration. CI enforces zero drift across both `src/types/database.types.ts`
-  and `services/scraper/src/jobpulse_scraper/database/models.py`.
-  On an existing developer database, apply pending versions with `supabase migration up --local`.
-  A reset deletes local data; never use it as an automatic recovery from a stale tenant-test ledger.
-- If data fetching or mutations change: update `src/hooks/useQueries.ts` and maintain clean query cache
-  invalidation via `queryKeys`.
-- If job models or pipeline stages change: update `src/types/job.ts`, `src/components/jobs/`, and charts together.
-- If profile matching criteria change: update `src/lib/defaultProfile.ts`, `src/lib/userProfile.ts`,
-  and `src/components/profile/ProfileView.tsx`.
-- If navigation routes or views change: update `src/components/dashboard/navigation.ts`, `src/App.tsx`,
-  and `src/components/ui/CommandMenu.tsx`.
-- If user-facing strings, badges, or languages change: update `src/locales/en/translation.json` and
-  `src/locales/pt-BR/translation.json`.
+- **Schema / RLS**: create a forward migration (`pnpm run db:migration <name>`), never edit applied migrations,
+  sync TS and Python types (`make db-types` or `pnpm run db:types`), verify parity (`git diff src/types/database.types.ts services/scraper/src/jobpulse_scraper/database/models.py`
+  and `pnpm run db:diff`), and apply pending versions on an existing developer DB with `supabase migration up --local` (never auto-reset).
+- **Queries / mutations**: update `src/hooks/useQueries.ts` and cache invalidation via `src/lib/queryKeys.ts`.
+- **Job models / pipeline stages**: update `src/types/job.ts`, `src/components/jobs/`, and charts together.
+- **Profile matching**: update `src/lib/defaultProfile.ts`, `src/lib/userProfile.ts`, and `src/components/profile/ProfileView.tsx`.
+- **Navigation / views**: update `src/components/dashboard/navigation.ts`, `src/App.tsx`, and `src/components/ui/CommandMenu.tsx`.
+- **Copy / badges / languages**: update both `src/locales/en/translation.json` and `src/locales/pt-BR/translation.json`.
 
-## Mandatory Tenant Isolation Contract
+## Mandatory Tenant Isolation & Regression Contracts
 
-- Tenant isolation is a database invariant, never a frontend filter. Use the verified
-  `auth.uid()` identity, not request UUIDs, email matches, or editable `user_metadata`.
-- Classify every new public table/view and browser RPC in
-  `supabase/tests/helpers/tenant_contract.sql`. Owner tables require a non-null UUID
-  owner, RLS, and ownership checks for SELECT, INSERT, UPDATE, and DELETE. Shared
-  catalog tables must contain no candidate scores, statuses, analysis, or PII.
-- SECURITY DEFINER functions must use a fixed, safe search path, explicit grants,
-  and enforce caller ownership before reading or writing private data. Browser
-  access to internal scoring/maintenance functions or vector tables is forbidden.
-- Invitations are private to their issuer and the account they authorize. Membership
-  alone does not authorize reading another member's invitation codes or deleting them.
-- Add real negative tests with two simultaneously authorized members whenever changing
-  a table, policy, RPC, Storage path, grant, Auth boundary, or candidate data flow.
-  Test owner success, foreign read/write denial, guessed IDs, forged identity,
-  anonymous/uninvited/unconfirmed denial, and indirect RPC/Storage access as applicable.
-  Run requests as `authenticated`/`anon`; tests running only as postgres/service role
-  do not establish tenant isolation. Keep fixtures synthetic and rollback-only.
-- Use `queryKeys` for every query definition and pass the active UID. Any deliberately
-  shared or path-owned key requires an explicit classification and isolation test in
-  `src/lib/queryKeys.test.ts`. Clear cached private data on identity changes/logout.
-- Complete [Required Verification](#required-verification). `make check` includes the browser tenant
-  tripwire self-tests; the separate tenant database gate verifies authorization. Database tests require the
-  local migration ledger to match the checkout.
-  Never reset a developer database automatically, skip a failed guard, loosen an
-  assertion, or add a security exception merely to make a new feature pass.
-- Report existing isolation failures as release blockers; do not claim readiness while
-  the tenant gate is red. CI must run on every PR, including frontend-only changes.
+Read [`docs/SECURITY_AND_MULTI_TENANCY.md`](docs/SECURITY_AND_MULTI_TENANCY.md) and
+[`docs/REGRESSION_PREVENTION.md`](docs/REGRESSION_PREVENTION.md) before modifying auth, RLS, storage,
+private data flows, matching, telemetry, or catalog queries.
+
+- **Database-enforced isolation**: Enforce tenancy via `auth.uid()` (never frontend filters, request UUIDs, email, or `user_metadata`). Classify every new public table/view and browser RPC in `supabase/tests/helpers/tenant_contract.sql`. `SECURITY DEFINER` functions need fixed `search_path`, explicit grants, and caller ownership checks; browser access to internal scoring/vector tables is forbidden.
+- **Negative tenancy tests**: Add two-member `authenticated`/`anon` negative tests (rollback-only synthetic fixtures) whenever changing tables, policies, RPCs, Storage, or auth boundaries. Report isolation failures as release blockers.
+- **Client identity boundaries**: Remount account view state on UID change, scope every `queryKeys` entry by active UID (classified/tested in `src/lib/queryKeys.test.ts`), guard async tenant calls with `withActiveUser`, never retain tenant `placeholderData`, and clear private caches on logout.
+- **Matching, catalog, & availability**: PostgreSQL owns matching enqueueing and atomic count+page filtering (same SQL statement). Overview metrics use assessed jobs only with visible coverage. Age or empty crawls never prove closure; deduplication preserves candidate tracking.
+- **Telemetry & fixtures**: Import Sentry only in `src/lib/sentry.ts`; use `reportError`/`warn` in `src/lib/logger.ts` with zero PII, tracing, or replay. Keep defaults/fixtures synthetic; never reuse real profiles or documents.
+- **Honest reporting**: Report source changes, applied migrations, and deployed frontend behavior separately. Never bypass guards, loosen assertions, or reset a developer DB to pass a gate.
 
 ## Boundaries
 
-- Do not commit `.env` or sensitive Supabase auth tokens.
-- Do not commit `.backups/`; it can contain production database and Storage data.
-- Company runtime datasets, SQLite sidecars and AI research caches live in Git-ignored `.data/`, separate from recovery exports. Use the defaults in `services/scraper/src/jobpulse_scraper/paths.py`; do not put new company runtime state in `.backups/`.
-- Do not let TypeScript and Python database types drift out of lockstep; always run `make db-types` when migrations change.
-- Do not downgrade compiler or linting settings to bypass errors.
-- Do not introduce server-only packages into client bundle.
-
-## Notes For Agents
-
-- Read `README.md`, `docs/LOCAL_DEVELOPMENT.md`, `mise.toml`, `lefthook.yml`, and `package.json` before
-  altering developer workflows.
-- Consult the relevant guide (see
-  [Documentation & Progressive Discovery](#documentation--progressive-discovery)) before modifying domain
-  subsystems.
-- Read `packages/ui/DESIGN.md` and `packages/ui/AGENTS.md` before changing the UI package.
-- Complete [Required Verification](#required-verification) with zero errors before reporting completion.
-- Keep generated artifacts out of git reviews.
-
-## Production Regression Contract
-
-Read [`docs/REGRESSION_PREVENTION.md`](docs/REGRESSION_PREVENTION.md) before changing the affected
-subsystem. Instructions and lint are tripwires; database authorization and behavioral tests enforce
-the contract. Do not claim that documentation guarantees future isolation.
-
-- Account view state must remount when the authenticated UID changes. Tenant query/mutation functions
-  use `withActiveUser` before and after asynchronous work. Never retain tenant `placeholderData`.
-  After inference, verify both the active UID and the current profile content hash before saving a vector.
-- PostgreSQL owns matching-input comparisons and atomic enqueueing. Profile/vector writes enqueue
-  work in their transaction; the browser must not duplicate that logic or treat `rescore_user` returning
-  zero as completed scoring. Use it for explicit failed-work retry or a shortlist-limit request.
-- Shared job/vector writes advance catalog generation without per-candidate fan-out. Preserve exact
-  shortlist coverage (up to 1,500), bounded slices, fair scheduling, durable missing-vector state,
-  retries and tenant failure rollback. Weight-only edits recompose existing factors.
-- Count and page results must use the same filtered SQL statement; CTEs never survive into a second
-  statement. Preserve totals for empty/high-offset pages and stable ID tie breaks. Validate the shared
-  status/salary/sort contract, bounded literal search, and location inputs at the database boundary.
-- Overview match averages/distributions use assessed jobs only. Keep coverage visible, include
-  Uncategorized jobs, and derive facets from the full server catalog. Search must expose loading,
-  failure/retry and empty states without showing stale results after an error.
-- Import Sentry only in `src/lib/sentry.ts`; application diagnostics use `reportError` or development-only
-  `warn` from `src/lib/logger.ts`. No direct browser console output, user IDs, raw messages, request
-  data, private context, tracing or replay. Consume invitation URL parameters before initializing telemetry.
-- Defaults and fixtures must be neutral/synthetic. New personal fields require a documented purpose,
-  owner-only access, export/deletion coverage and retention review. Never reuse real profiles or
-  documents as fixtures. Keep functional public contact copy in the application; private identity is not a fixture or diagnostic.
-- Age, an empty crawl or source failure is not closure evidence. Never restore age-only vacancy
-  pruning. Deduplication must preserve candidate tracking through the service-only database contract.
-- Keep dependency audits and secret scans enabled. Serve checksum-pinned model/runtime assets from
-  the site origin in a bounded worker; verify inference under production CSP before an inference upgrade.
-- When removing code, verify import/call references and external contracts. Remove its obsolete copy
-  and tests, retain the negative regression for the unsafe behavior, and preserve applied migrations,
-  generated schema parity, valid private backups and supported public APIs.
-- Report source changes, applied database migrations and deployed frontend behavior separately.
-  A green local build is not a hosted load test or proof that alerts, retention and recovery work.
+- Do not commit `.env`, sensitive tokens, or `.backups/` (may contain production DB/Storage data).
+- Keep company runtime datasets, SQLite sidecars, and AI caches in Git-ignored `.data/` (`services/scraper/src/jobpulse_scraper/paths.py`), never `.backups/`.
+- Never let TypeScript and Python database types drift (`make db-types`).
+- Do not downgrade compiler/lint settings, introduce server-only packages into client bundles, or include generated artifacts in reviews.
+- Read `README.md`, `docs/LOCAL_DEVELOPMENT.md`, `.nvmrc`, `lefthook.yml`, and `package.json` before altering developer workflows.

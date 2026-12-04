@@ -4,11 +4,10 @@
 
 Normal development uses local Supabase for database, Auth, and Storage requests.
 The Node release in `.nvmrc` matches CI and satisfies the DOM test runtime's
-Node engine requirements. Use `mise install` to install the pinned toolchain.
+Node engine requirements.
 `node --test scripts/node-toolchain.node-test.mjs` verifies the local and CI pins.
 
 ```bash
-mise install
 pnpm install
 make dev
 ```

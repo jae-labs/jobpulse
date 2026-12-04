@@ -30,12 +30,11 @@ JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects
 
 ## Quick Start
 
-Install [mise](https://mise.jdx.dev/) and Docker, then run:
+Install the Node version in `.nvmrc`, pnpm, and Docker, then run:
 
 ```bash
-mise install
 pnpm install
-npm run prepare
+pnpm run prepare
 make dev
 ```
 
@@ -51,7 +50,7 @@ The scraper requires its own service-role credentials in `services/scraper/.env`
 | --- | --- |
 | `make help` | Show local tasks |
 | `make check` | Run frontend and scraper quality gates |
-| `make storybook` | Start the UI component catalog on http://localhost:6006 |
+| `make storybook` | Start the UI component catalog on `http://localhost:6006` |
 | `npm run build-storybook` | Build the UI component catalog |
 | `npm run test:ui` | Run Storybook interaction, accessibility and coverage gates |
 | `npm run test:ui:visual` | Compare desktop/mobile UI fixtures in pinned Linux Chromium; requires Docker and catalog build |
@@ -106,9 +105,9 @@ for the access inventory, new-feature requirements, and CI publishing checks.
 
 ## Contributing
 
-Follow the [required verification contract](AGENTS.md#required-verification) before publishing changes.
-Direct pushes are supported, PRs are optional, and rewritten branch history uses
-`git push --force-with-lease`. See [maintainer preferences](AGENTS.md#maintainer-preferences).
+Follow the [required verification contract](AGENTS.md#required-verification) before opening or updating a pull request.
+All code changes must go through a pull request with passing CI checks; merge only after CI passes.
+See [maintainer preferences](AGENTS.md#maintainer-preferences).
 Database changes use a new forward migration and regenerated TypeScript/Python types.
 See [CI gates](docs/STANDARDS_AND_CONVENTIONS.md#ci-gates) for verification of published source.
 

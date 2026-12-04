@@ -88,11 +88,10 @@ Check queue age, failures and cron activity after deployment. Alert on oldest pe
 
 ## Publishing checks
 
-Direct pushes, optional PRs and history rewriting follow
-[maintainer preferences](../AGENTS.md#maintainer-preferences). Run required local gates before publishing.
-Use `git push --force-with-lease` for rewritten branch history and inspect the remote state first.
+All code changes go through a pull request with passing CI checks and follow
+[maintainer preferences](../AGENTS.md#maintainer-preferences). Run required local gates before opening or updating a PR.
 Verify every job in the [CI gate inventory](STANDARDS_AND_CONVENTIONS.md#ci-gates)
-for the published source. The workflow verifies code; GitHub settings control server-side enforcement.
+before merging. The workflow verifies code; GitHub settings control server-side enforcement.
 Source publication, hosted schema application and function deployment are separate operations.
 
 ## Operational evidence before wider rollout

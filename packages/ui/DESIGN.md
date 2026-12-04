@@ -196,7 +196,7 @@ Visual tests require Docker and a built catalog. The root visual command uses th
 Playwright image in `scripts/test-ui-visual.mjs`, including a fixed browser/font environment. Desktop and
 320px-wide screenshots cover composed controls, forms, dialogs, sheets and tooltips. The suite also verifies
 native slider keyboard behavior, reduced-motion CSS and documentation canvases. CI runs all these checks
-on direct pushes to main and optional pull requests.
+on pull requests and pushes to `main`.
 
 For an intentional visual change, run `npm run test:ui:visual:update`, inspect the changed PNGs under
 `packages/ui/tests/visual/linux/`, and commit only reviewed fixtures. Never regenerate snapshots to hide an
