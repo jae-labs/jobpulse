@@ -255,7 +255,8 @@ def discover_employer_careers(name: str, start_url: str) -> tuple[str, str]:
         if candidates:
             candidates.sort(key=lambda x: x[0], reverse=True)
             best_url = candidates[0][1]
-            if "myworkdayjobs.com" in best_url:
+            best_host = (urllib.parse.urlparse(best_url).hostname or "").lower()
+            if best_host == "myworkdayjobs.com" or best_host.endswith(".myworkdayjobs.com"):
                 return best_url, page_html
             try:
                 deeper_page = fetch_new(best_url, timeout=8)
@@ -290,7 +291,8 @@ def discover_employer_careers(name: str, start_url: str) -> tuple[str, str]:
                             "smartrecruiters.com",
                         ]
                     ):
-                        if "myworkdayjobs.com" in dfull:
+                        dfull_host = (urllib.parse.urlparse(dfull).hostname or "").lower()
+                        if dfull_host == "myworkdayjobs.com" or dfull_host.endswith(".myworkdayjobs.com"):
                             return dfull, deeper_html
                         try:
                             ats_page = fetch_new(dfull, timeout=8)

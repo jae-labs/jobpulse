@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from html.parser import HTMLParser
 from typing import Any
 
 from jobpulse_scraper.engine.location import is_explicit_ireland_location
@@ -12,15 +13,38 @@ from jobpulse_scraper.engine.text_cleaner import clean_html_description
 
 _JOB_URL = "https://www.google.com/about/careers/applications/jobs/results/{job_id}"
 
-_SCRIPT = re.compile(r"<script[^>]*>(.*?)</script>", re.S)
-
 _DS1_DATA = re.compile(r"data:(\[.*?\]), sideChannel", re.S)
+
+
+class _ScriptCollector(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self._in_script = False
+        self._buf: list[str] = []
+        self.scripts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() == "script":
+            self._in_script = True
+            self._buf = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script" and self._in_script:
+            self.scripts.append("".join(self._buf))
+            self._in_script = False
+            self._buf = []
+
+    def handle_data(self, data: str) -> None:
+        if self._in_script:
+            self._buf.append(data)
 
 
 def _ds1_payload(html_text: str) -> list[Any] | None:
     """Return the decoded ``ds:1`` data array, or ``None`` when absent."""
-    for match in _SCRIPT.finditer(html_text):
-        script = match.group(1)
+    collector = _ScriptCollector()
+    collector.feed(html_text)
+    collector.close()
+    for script in collector.scripts:
         if "key: 'ds:1'" not in script:
             continue
         data = _DS1_DATA.search(script)

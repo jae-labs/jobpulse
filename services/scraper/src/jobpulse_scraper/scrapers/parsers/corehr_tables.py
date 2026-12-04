@@ -65,7 +65,12 @@ def extract_thehirelab_opportunities(
     opportunities: list[dict[str, Any]] = []
     seen_urls: set[str] = set()
 
-    if not ("thehirelab.com" in listing_url or "jobnavigation" in html_content.lower()):
+    listing_host = (urllib.parse.urlparse(listing_url).hostname or "").lower()
+    if not (
+        listing_host == "thehirelab.com"
+        or listing_host.endswith(".thehirelab.com")
+        or "jobnavigation" in html_content.lower()
+    ):
         return opportunities
 
     hl_matches = re.findall(

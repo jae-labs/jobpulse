@@ -50,9 +50,17 @@ class ApiHandler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin", "").strip()
         if not origin:
             return ""
+        for allowed in ALLOWED_ORIGINS:
+            if origin == allowed:
+                return allowed
         configured_origin = os.environ.get("JOBPULSE_ALLOWED_ORIGIN", "").strip()
-        if origin in ALLOWED_ORIGINS or (configured_origin and origin == configured_origin):
-            return origin
+        if (
+            configured_origin
+            and "\r" not in configured_origin
+            and "\n" not in configured_origin
+            and origin == configured_origin
+        ):
+            return configured_origin
         return ""
 
     def send_json(self, payload: Any, status: HTTPStatus = HTTPStatus.OK) -> None:
