@@ -11,9 +11,6 @@ name: CI
 permissions:
   contents: read
 
-env:
-  HAS_HONEYCOMB_KEY: ${{ secrets.HONEYCOMB_API_KEY != '' }}
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true

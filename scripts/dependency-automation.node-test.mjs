@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
 const readYaml = (path) => parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const TELEMETRY_PUBLISH = 'Publish Honeycomb job timing';
+const isTelemetrySetup = (step) => step.id === 'honeycomb_buildevents';
 
 test('Dependabot uses the lockfile-aware ecosystems for the workspace and scraper', () => {
   const { updates } = readYaml('.github/dependabot.yml');
@@ -45,7 +47,7 @@ test('migration rehearsal is PR-only and independent of the clean tenant suite',
   assert.equal(rehearsal.needs, undefined);
   assert.equal(rehearsal.if, "github.event_name == 'pull_request'");
   assert.equal(rehearsal['runs-on'], tenant['runs-on']);
-  const setup = rehearsal.steps.filter((step) => step.uses);
+  const setup = rehearsal.steps.filter((step) => step.uses && !isTelemetrySetup(step));
   const oldSetup = tenant.steps.filter((step) => /^(Checkout|Set up Node.js|Set up Supabase CLI)$/.test(step.name));
   assert.deepEqual(setup.map((step) => step.uses), oldSetup.map((step) => step.uses));
   assert.equal(setup[0].with['fetch-depth'], 2);
@@ -63,7 +65,8 @@ test('migration rehearsal is PR-only and independent of the clean tenant suite',
 
 test('the aggregate only permits the named skip outside pull requests', (t) => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
-  const gate = jobs['repository-checks'].steps[0];
+  const gate = jobs['repository-checks'].steps.find((step) => step.name === 'Require all CI jobs to succeed');
+  assert.ok(gate, 'Required check must still validate its dependency results');
   assert.equal(gate.env.EVENT_NAME, '${{ github.event_name }}');
   const filter = /jq -e --arg event "\$EVENT_NAME" '([\s\S]+?)' > \/dev\/null/.exec(gate.run)?.[1];
   assert.ok(filter, 'Verify the actual jq policy from the required workflow gate');
@@ -113,18 +116,38 @@ test('CI validates workflows and pins every action to a full commit SHA', () => 
 
 test('telemetry failures do not block CI checks', () => {
   const workflow = readYaml('.github/workflows/ci.yml');
-  assert.equal(workflow.env.HAS_HONEYCOMB_KEY, "${{ secrets.HONEYCOMB_API_KEY != '' }}");
+  assert.equal(workflow.env?.HAS_HONEYCOMB_KEY, undefined, 'Use the step-scoped telemetry key guard');
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (['repository-checks', 'publish-coverage', 'migration-rehearsal'].includes(name)) {
-      assert.ok(job.steps.every((step) => step['continue-on-error'] !== true));
-      continue;
+    const starts = job.steps.filter((step) => step.id === 'honeycomb_job_started');
+    const installers = job.steps.filter((step) => step.uses?.startsWith('honeycombio/gha-buildevents@'));
+    const publishers = job.steps.filter((step) => step.name === TELEMETRY_PUBLISH);
+    assert.equal(starts.length, 1, `${name}: record timing once`);
+    assert.equal(installers.length, 1, `${name}: install telemetry once`);
+    assert.equal(publishers.length, 1, `${name}: publish one independent job trace`);
+    const [start] = starts;
+    const [setup] = installers;
+    const [publish] = publishers;
+    assert.ok(isTelemetrySetup(setup));
+    assert.equal(job.steps[0], start);
+    assert.deepEqual(job.steps.slice(-2), [setup, publish], `${name}: telemetry transport follows normal work`);
+    assert.match(setup.if, /!cancelled\(\)/);
+    assert.match(setup.if, /env\.HONEYCOMB_API_KEY != ''/);
+    assert.match(setup.if, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/);
+    assert.match(setup.if, /github\.event\.pull_request\.user\.login != 'dependabot\[bot\]'/);
+    assert.match(setup.if, /github\.actor != 'dependabot\[bot\]'/);
+    assert.deepEqual(setup.with, { apikey: '${{ env.HONEYCOMB_API_KEY }}', dataset: 'gha-builds', 'send-init-event': 'false' });
+    assert.equal(setup.env.HONEYCOMB_API_KEY, '${{ secrets.HONEYCOMB_API_KEY }}');
+    assert.equal(publish.if, "${{ !cancelled() && steps.honeycomb_buildevents.outcome == 'success' }}");
+    assert.equal(publish.env.CI_JOB_RESULT, '${{ job.status }}');
+    assert.match(publish.run, /\$GITHUB_RUN_ID.*\$GITHUB_RUN_ATTEMPT.*\$GITHUB_JOB/);
+    assert.match(publish.run, /buildevents build "\$trace_id" "\$CI_JOB_START" "\$CI_JOB_RESULT"/);
+    for (const step of [setup, publish]) {
+      assert.equal(step['timeout-minutes'], 1, `${name}: ${step.name} must be bounded`);
     }
-    const telemetry = job.steps.filter((step) => step.uses?.startsWith('honeycombio/gha-buildevents@'));
-    assert.equal(telemetry.length, 1, `${name} must have one telemetry step`);
-    assert.equal(telemetry[0].if, "env.HAS_HONEYCOMB_KEY == 'true'");
-    assert.equal(telemetry[0]['continue-on-error'], true, `${name} telemetry must not block checks`);
-    for (const step of job.steps.filter((entry) => entry !== telemetry[0])) {
-      assert.notEqual(step['continue-on-error'], true, `${name}: ${step.name} must remain blocking`);
+    for (const step of job.steps) {
+      const advisory = [start, setup, publish].includes(step);
+      assert.equal(step['continue-on-error'] === true, advisory, `${name}: preserve failure behavior for ${step.name}`);
+      if (step !== setup) assert.equal(step.env?.HONEYCOMB_API_KEY, undefined, `${name}: key belongs only to setup`);
     }
   }
 });
@@ -140,7 +163,6 @@ test('coverage publishing runs only after successful main CI and does not gate P
   assert.equal(publisher.needs, 'repository-checks');
   assert.equal(publisher['continue-on-error'], true);
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
-  assert.equal(publisher.steps.some((step) => step.uses?.startsWith('honeycombio/')), false);
 
   const artifact = jobs.check.steps.find((step) => step.name === 'Upload coverage report');
   const download = publisher.steps.find((step) => step.uses?.startsWith('actions/download-artifact@'));
@@ -148,6 +170,7 @@ test('coverage publishing runs only after successful main CI and does not gate P
   assert.equal(download.with.name, artifact.with.name);
   assert.equal(download.with['run-id'], undefined);
   const upload = publisher.steps.find((step) => step.uses?.startsWith('codecov/codecov-action@'));
+  assert.ok(publisher.steps.indexOf(upload) < publisher.steps.findIndex(isTelemetrySetup), 'telemetry transport follows the Codecov upload');
   assert.equal(upload.with.use_oidc, true);
   assert.equal(upload.with.disable_search, true);
   assert.deepEqual(upload.with.files.split(','), ['coverage/lcov.info', 'coverage/ui-browser/lcov.info']);
