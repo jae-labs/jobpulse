@@ -82,7 +82,11 @@ function runUpgrade(base, target) {
     throw new Error('Usage: node scripts/test-migration-upgrade.mjs <full PR base SHA> <full PR merge SHA>');
   }
   const parents = git(['rev-list', '--parents', '-n', '1', target]).trim().split(' ');
-  if (parents.length !== 3 || parents[1] !== base) {
+  if (git(['rev-parse', 'HEAD']).trim() !== target) throw new Error('The checked-out revision does not match the candidate.');
+  if (process.env.GITHUB_EVENT_NAME === 'merge_group') {
+    // A group can contain several queued changes; its queue base need not be HEAD^1.
+    git(['merge-base', '--is-ancestor', base, target]);
+  } else if (parents.length !== 3 || parents[1] !== base) {
     throw new Error('The checked-out PR merge commit must have the exact PR base as its first parent.');
   }
 
