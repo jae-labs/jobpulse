@@ -154,6 +154,14 @@ test('telemetry failures do not block CI checks', () => {
       assert.equal(job.secrets, undefined, 'Do not pass telemetry credentials to the scanner');
       continue;
     }
+    if (name === 'repository-checks-compat') {
+      assert.deepEqual(job.permissions, {});
+      assert.equal(job.steps.length, 1, 'The legacy alias only mirrors CI Gate and emits no duplicate telemetry');
+      assert.deepEqual(Object.keys(job.steps[0].env), ['GATE_RESULT']);
+      assert.equal(job.steps[0].uses, undefined);
+      assert.equal(job.steps[0]['continue-on-error'], undefined);
+      continue;
+    }
     const starts = job.steps.filter((step) => step.id === 'honeycomb_job_started');
     const installers = job.steps.filter((step) => step.uses?.startsWith('honeycombio/gha-buildevents@'));
     const publishers = job.steps.filter((step) => step.name === TELEMETRY_PUBLISH);
