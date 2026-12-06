@@ -19,7 +19,7 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   const workflow = readYaml('.github/workflows/ci.yml');
   const pullRequest = workflow.on.pull_request;
   assert.deepEqual(Object.keys(pullRequest), ['types']);
-  for (const type of ['opened', 'synchronize', 'reopened', 'edited']) {
+  for (const type of ['opened', 'synchronize', 'reopened', 'ready_for_review', 'edited']) {
     assert.ok(pullRequest.types.includes(type), `Missing pull_request ${type} trigger`);
   }
   assert.equal(workflow.on.pull_request_target, undefined);
@@ -28,13 +28,19 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(workflow.concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (!['repository-checks', 'publish-coverage', 'migration-rehearsal'].includes(name)) {
+    if (!['repository-checks', 'publish-coverage', 'migration-rehearsal', 'security-delta'].includes(name)) {
       assert.equal(job.if, undefined);
     }
   }
   const gate = workflow.jobs['repository-checks'];
   assert.equal(gate.if, '${{ always() }}');
-  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check', 'migration-rehearsal']);
+  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check', 'migration-rehearsal', 'security-delta']);
+  const scanner = workflow.jobs['security-delta'];
+  assert.equal(scanner.if, "github.event_name == 'pull_request'");
+  assert.equal(scanner.needs, undefined);
+  assert.equal(scanner.secrets, undefined);
+  assert.equal(scanner['continue-on-error'], undefined);
+  assert.match(scanner.uses, /^jae-labs\/.github\/\.github\/workflows\/security-delta-reusable\.yml@[a-f0-9]{40}$/);
   assert.match(workflow.jobs.check.steps.map((step) => step.run).join('\n'), /pnpm install --frozen-lockfile/);
   assert.match(workflow.jobs['scraper-check'].steps.map((step) => step.run).join('\n'), /uv lock --check/);
 });
@@ -63,7 +69,7 @@ test('migration rehearsal is PR-only and independent of the clean tenant suite',
   assert.equal(tenant.steps.some((step) => step.run?.includes('test-migration-upgrade.mjs')), false);
 });
 
-test('the aggregate only permits the named skip outside pull requests', (t) => {
+test('the aggregate only permits the named skips outside pull requests', (t) => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
   const gate = jobs['repository-checks'].steps.find((step) => step.name === 'Require all CI jobs to succeed');
   assert.ok(gate, 'Required check must still validate its dependency results');
@@ -75,30 +81,37 @@ test('the aggregate only permits the named skip outside pull requests', (t) => {
     t.skip('jq is not installed');
     return;
   }
-  for (const [event, migration, tenant, expected] of [
-    ['pull_request', 'success', 'success', true],
-    ['pull_request', 'skipped', 'success', false],
-    ['pull_request', 'failure', 'success', false],
-    ['pull_request', 'cancelled', 'success', false],
-    ['pull_request', undefined, 'success', false],
-    ['push', 'skipped', 'success', true],
-    ['workflow_dispatch', 'skipped', 'success', true],
-    ['push', 'skipped', 'failure', false],
-    ['push', 'skipped', 'skipped', false],
-    ['push', 'failure', 'success', false],
-    ['merge_group', 'skipped', 'success', false],
+  for (const [event, migration, tenant, security, expected] of [
+    ['pull_request', 'success', 'success', 'success', true],
+    ['pull_request', 'skipped', 'success', 'success', false],
+    ['pull_request', 'failure', 'success', 'success', false],
+    ['pull_request', 'cancelled', 'success', 'success', false],
+    ['pull_request', undefined, 'success', 'success', false],
+    ['pull_request', 'success', 'success', 'failure', false],
+    ['pull_request', 'success', 'success', 'cancelled', false],
+    ['pull_request', 'success', 'success', 'skipped', false],
+    ['pull_request', 'success', 'success', undefined, false],
+    ['push', 'skipped', 'success', 'skipped', true],
+    ['workflow_dispatch', 'skipped', 'success', 'skipped', true],
+    ['push', 'skipped', 'failure', 'skipped', false],
+    ['push', 'skipped', 'skipped', 'skipped', false],
+    ['push', 'failure', 'success', 'skipped', false],
+    ['push', 'skipped', 'success', 'failure', false],
+    ['push', 'skipped', 'success', undefined, false],
+    ['merge_group', 'skipped', 'success', 'skipped', false],
   ]) {
     const results = {
       check: { result: 'success' },
       'scraper-check': { result: 'success' },
       'tenant-isolation': { result: tenant },
       ...(migration && { 'migration-rehearsal': { result: migration } }),
+      ...(security && { 'security-delta': { result: security } }),
     };
     const result = spawnSync('jq', ['-e', '--arg', 'event', event, filter], {
       input: JSON.stringify(results),
       encoding: 'utf8',
     });
-    assert.equal(result.status, expected ? 0 : 1, `${event}/${migration}/${tenant}: ${result.stderr}`);
+    assert.equal(result.status, expected ? 0 : 1, `${event}/${migration}/${tenant}/${security}: ${result.stderr}`);
   }
 });
 
@@ -108,6 +121,11 @@ test('CI validates workflows and pins every action to a full commit SHA', () => 
   assert.match(lint?.run ?? '', /sha256sum --check/);
   assert.match(lint?.run ?? '', /\/tmp\/actionlint\b/);
   for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (job.uses) {
+      assert.match(job.uses, /^[^@]+@[a-f0-9]{40}$/, `${name}: workflow must use a full commit SHA`);
+      assert.equal(job.steps, undefined);
+      continue;
+    }
     for (const step of job.steps.filter((entry) => entry.uses)) {
       assert.match(step.uses, /^[^@]+@[a-f0-9]{40}$/, `${name}: action must use a full commit SHA`);
     }
@@ -118,6 +136,11 @@ test('telemetry failures do not block CI checks', () => {
   const workflow = readYaml('.github/workflows/ci.yml');
   assert.equal(workflow.env?.HAS_HONEYCOMB_KEY, undefined, 'Use the step-scoped telemetry key guard');
   for (const [name, job] of Object.entries(workflow.jobs)) {
+    if (name === 'security-delta') {
+      assert.equal(job.steps, undefined, 'Reusable scanner owns its steps');
+      assert.equal(job.secrets, undefined, 'Do not pass telemetry credentials to the scanner');
+      continue;
+    }
     const starts = job.steps.filter((step) => step.id === 'honeycomb_job_started');
     const installers = job.steps.filter((step) => step.uses?.startsWith('honeycombio/gha-buildevents@'));
     const publishers = job.steps.filter((step) => step.name === TELEMETRY_PUBLISH);
