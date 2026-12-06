@@ -2,6 +2,8 @@
 name: CI
 
 "on":
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   pull_request:
@@ -153,8 +155,6 @@ jobs:
           buildevents build "$trace_id" "$CI_JOB_START" "$CI_JOB_RESULT"
 
   tenant-isolation:
-  merge_group:
-    types: [checks_requested]
     name: Tenant Isolation Guardrails
     runs-on: ubuntu-latest
     steps:
