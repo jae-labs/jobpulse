@@ -40,7 +40,7 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(scanner.needs, undefined);
   assert.equal(scanner.secrets, undefined);
   assert.equal(scanner['continue-on-error'], undefined);
-  assert.match(scanner.uses, /^jae-labs\/.github\/\.github\/workflows\/security-delta-reusable\.yml@[a-f0-9]{40}$/);
+  assert.match(scanner.uses, /^jae-labs\/\.github\/\.github\/workflows\/security-delta-reusable\.yml@[a-f0-9]{40}$/);
   assert.match(workflow.jobs.check.steps.map((step) => step.run).join('\n'), /pnpm install --frozen-lockfile/);
   assert.match(workflow.jobs['scraper-check'].steps.map((step) => step.run).join('\n'), /uv lock --check/);
 });
