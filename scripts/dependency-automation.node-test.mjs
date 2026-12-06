@@ -28,11 +28,24 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(workflow.concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   for (const [name, job] of Object.entries(workflow.jobs)) {
-    if (!['repository-checks', 'publish-coverage', 'migration-rehearsal', 'security-delta'].includes(name)) {
+    if (!['repository-checks', 'repository-checks-compat', 'publish-coverage', 'migration-rehearsal', 'security-delta'].includes(name)) {
       assert.equal(job.if, undefined);
     }
   }
   const gate = workflow.jobs['repository-checks'];
+  assert.equal(gate.name, 'CI Gate');
+  const compat = workflow.jobs['repository-checks-compat'];
+  assert.equal(compat.name, 'Repository checks');
+  assert.equal(compat.if, '${{ always() }}');
+  assert.deepEqual(compat.needs, ['repository-checks']);
+  assert.deepEqual(compat.permissions, {});
+  assert.equal(compat.steps.length, 1);
+  assert.equal(compat.steps[0].env.GATE_RESULT, '${{ needs.repository-checks.result }}');
+  assert.equal(compat.steps[0].run, 'test "$GATE_RESULT" = success');
+  for (const result of ['success', 'failure', 'cancelled', 'skipped', '']) {
+    const execution = spawnSync('sh', ['-c', compat.steps[0].run], { env: { ...process.env, GATE_RESULT: result } });
+    assert.equal(execution.status === 0, result === 'success', result);
+  }
   assert.equal(gate.if, '${{ always() }}');
   assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check', 'migration-rehearsal', 'security-delta']);
   const scanner = workflow.jobs['security-delta'];
@@ -139,6 +152,14 @@ test('telemetry failures do not block CI checks', () => {
     if (name === 'security-delta') {
       assert.equal(job.steps, undefined, 'Reusable scanner owns its steps');
       assert.equal(job.secrets, undefined, 'Do not pass telemetry credentials to the scanner');
+      continue;
+    }
+    if (name === 'repository-checks-compat') {
+      assert.deepEqual(job.permissions, {});
+      assert.equal(job.steps.length, 1, 'The legacy alias only mirrors CI Gate and emits no duplicate telemetry');
+      assert.deepEqual(Object.keys(job.steps[0].env), ['GATE_RESULT']);
+      assert.equal(job.steps[0].uses, undefined);
+      assert.equal(job.steps[0]['continue-on-error'], undefined);
       continue;
     }
     const starts = job.steps.filter((step) => step.id === 'honeycomb_job_started');
