@@ -82,7 +82,11 @@ function runUpgrade(base, target) {
     throw new Error('Usage: node scripts/test-migration-upgrade.mjs <full PR base SHA> <full PR merge SHA>');
   }
   const parents = git(['rev-list', '--parents', '-n', '1', target]).trim().split(' ');
-  if (parents.length !== 3 || parents[1] !== base) {
+  if (git(['rev-parse', 'HEAD']).trim() !== target) throw new Error('The checked-out revision does not match the candidate.');
+  if (process.env.GITHUB_EVENT_NAME === 'merge_group') {
+    // A group can contain several queued changes; its queue base need not be HEAD^1.
+    git(['merge-base', '--is-ancestor', base, target]);
+  } else if (parents.length !== 3 || parents[1] !== base) {
     throw new Error('The checked-out PR merge commit must have the exact PR base as its first parent.');
   }
 
@@ -107,7 +111,7 @@ CREATE TABLE jobpulse_upgrade_smoke.fixture_count AS
   }
 
   const config = git(['show', `${base}:supabase/config.toml`]);
-  const dbConfig = /^\[db\][^\S\n]*\n([^\[]*)/m.exec(config)?.[1];
+  const dbConfig = /^\[db\][^\S\n]*\n([^[]*)/m.exec(config)?.[1];
   const major = /^major_version\s*=\s*(\d{2})\s*(?:#.*)?$/m.exec(dbConfig ?? '')?.[1];
   if (!major) throw new Error('Could not read the PostgreSQL major version from the PR base config.');
   const project = `jobpulse-upgrade-${randomUUID()}`;

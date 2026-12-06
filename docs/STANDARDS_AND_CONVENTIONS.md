@@ -95,17 +95,17 @@ Use focused commit subjects that identify the behavior changed.
 ### CI gates
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on PRs to any branch
-when opened, synchronized, reopened, or edited, on pushes to `main`, and on manual
-dispatch. PRs from forks or automation can require GitHub workflow approval; repository
+when opened, synchronized, reopened, marked ready, or edited; it also runs for merge groups,
+on pushes to `main`, and on manual dispatch. PRs from forks or automation can require GitHub workflow approval; repository
 settings and GitHub event restrictions still apply. Actions are pinned to commits; dependency
 installation uses the committed lockfiles. Concurrency cancels older runs for the same workflow,
 event and ref. CI validates workflows with a checksum-verified actionlint release.
-The verification jobs feed the required `CI Gate` check (`repository-checks` job). On PRs, the
+The verification jobs feed the required `CI Gate` check (`repository-checks` job). On PRs and queued candidates, the
 migration rehearsal and clean-schema tenant checks run in parallel on separate runners.
-The differential security scan runs in parallel on PRs and feeds the same gate.
+The differential security scan runs in parallel and feeds the same gate.
 
 The code-quality, tenant, and scraper jobs send Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
-Actions secret is available; runs without the secret skip telemetry. A telemetry
+Actions secret is available; merge groups and runs without the secret skip telemetry. A telemetry
 failure is visible in the Actions step but does not prevent the CI checks from running.
 
 | CI job | Name | Verification |
@@ -113,10 +113,16 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `check` | Code Quality & Build Check | Workflow validation, history secret scan, JavaScript audit, lint, TypeScript, coverage tests, production build, Storybook build, browser accessibility/interaction coverage and pinned Linux visual tests |
 | `tenant-isolation` | Tenant Isolation Guardrails | Disposable Supabase rebuild, migration lint, all SQL suites, crawl concurrency/recovery, TypeScript/Python schema parity, real account-deletion isolation |
 | `scraper-check` | Scraper Quality & Tests | Ruff lint/format, Pyright, locked Python dependency audit, installed wheel verification, locked Playwright Chromium/system dependencies, pytest |
-| `migration-rehearsal` | Migration Upgrade Rehearsal | PR only; rejects edits to applied migration history and exercises new migrations against synthetic rows in an isolated DB-only project |
-| `security-delta` | security-delta | PR only; blocks newly introduced High/Critical findings or matching CISA KEV vulnerabilities, and fails if the scan cannot complete |
-| `repository-checks` | CI Gate | Requires all applicable verification jobs to succeed; `migration-rehearsal` and `security-delta` must be skipped on pushes to `main` and manual runs |
-| `publish-coverage` | Publish coverage badge | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
+| `migration-rehearsal` | Migration Upgrade Rehearsal | PRs and merge groups; rejects edits to applied migration history and exercises new migrations against synthetic rows in an isolated DB-only project |
+| `security-delta` | security-delta | PRs and merge groups; blocks newly introduced High/Critical findings or matching CISA KEV vulnerabilities, and fails if the scan cannot complete |
+| `pr-security-advisory` | pr-security-advisory | Run the organization's advisory scans on PRs and merge groups |
+| `pr-license-report` | pr-license-report | Inventory dependency licenses on PRs and merge groups |
+| `workflow-audit` | workflow-audit | Run the offline Actions workflow audit |
+| `codeql-result` | Verify CodeQL result | Require the managed CodeQL analysis on the exact PR revision |
+| `codeql-delta` | CodeQL baseline comparison (${{ matrix.language }}) | Compare Actions, JavaScript and Python against the base; block new High/Critical findings |
+| `dependency-review` | dependency-review | Reject new High/Critical dependencies when manifests change |
+| `repository-checks` | CI Gate | Enforce the expected job results for each event; missing, failed, cancelled or unexpectedly skipped checks block merge |
+| `publish-coverage` | Publish coverage badge | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs and merge groups |
 
 CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;
