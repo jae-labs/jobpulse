@@ -102,6 +102,7 @@ installation uses the committed lockfiles. Concurrency cancels older runs for th
 event and ref. CI validates workflows with a checksum-verified actionlint release.
 The verification jobs feed the required `repository-checks` merge gate. On PRs, the
 migration rehearsal and clean-schema tenant checks run in parallel on separate runners.
+The differential security scan runs in parallel on PRs and feeds the same gate.
 
 The code-quality, tenant, and scraper jobs send Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
 Actions secret is available; runs without the secret skip telemetry. A telemetry
@@ -113,7 +114,8 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `tenant-isolation` | Tenant Isolation Guardrails | Disposable Supabase rebuild, migration lint, all SQL suites, crawl concurrency/recovery, TypeScript/Python schema parity, real account-deletion isolation |
 | `scraper-check` | Scraper Quality & Tests | Ruff lint/format, Pyright, locked Python dependency audit, installed wheel verification, locked Playwright Chromium/system dependencies, pytest |
 | `migration-rehearsal` | Migration Upgrade Rehearsal | PR only; rejects edits to applied migration history and exercises new migrations against synthetic rows in an isolated DB-only project |
-| `repository-checks` | Repository checks | Requires all verification jobs to succeed; only `migration-rehearsal` must be skipped on pushes to `main` and manual runs |
+| `security-delta` | New security findings | PR only; blocks newly introduced High/Critical findings or matching CISA KEV vulnerabilities, and fails if the scan cannot complete |
+| `repository-checks` | Repository checks | Requires all applicable verification jobs to succeed; `migration-rehearsal` and `security-delta` must be skipped on pushes to `main` and manual runs |
 | `publish-coverage` | Publish coverage badge | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
 
 CI resets its disposable stack. Local checks never reset a developer database.
