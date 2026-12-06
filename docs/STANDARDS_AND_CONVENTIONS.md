@@ -114,7 +114,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `tenant-isolation` | Tenant Isolation Guardrails | Disposable Supabase rebuild, migration lint, all SQL suites, crawl concurrency/recovery, TypeScript/Python schema parity, real account-deletion isolation |
 | `scraper-check` | Scraper Quality & Tests | Ruff lint/format, Pyright, locked Python dependency audit, installed wheel verification, locked Playwright Chromium/system dependencies, pytest |
 | `migration-rehearsal` | Migration Upgrade Rehearsal | PR only; rejects edits to applied migration history and exercises new migrations against synthetic rows in an isolated DB-only project |
-| `security-delta` | New security findings | PR only; blocks newly introduced High/Critical findings or matching CISA KEV vulnerabilities, and fails if the scan cannot complete |
+| `security-delta` | security-delta | PR only; blocks newly introduced High/Critical findings or matching CISA KEV vulnerabilities, and fails if the scan cannot complete |
 | `repository-checks` | Repository checks | Requires all applicable verification jobs to succeed; `migration-rehearsal` and `security-delta` must be skipped on pushes to `main` and manual runs |
 | `publish-coverage` | Publish coverage badge | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
 
