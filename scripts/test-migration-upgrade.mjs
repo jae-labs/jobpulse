@@ -111,7 +111,7 @@ CREATE TABLE jobpulse_upgrade_smoke.fixture_count AS
   }
 
   const config = git(['show', `${base}:supabase/config.toml`]);
-  const dbConfig = /^\[db\][^\S\n]*\n([^\[]*)/m.exec(config)?.[1];
+  const dbConfig = /^\[db\][^\S\n]*\n([^[]*)/m.exec(config)?.[1];
   const major = /^major_version\s*=\s*(\d{2})\s*(?:#.*)?$/m.exec(dbConfig ?? '')?.[1];
   if (!major) throw new Error('Could not read the PostgreSQL major version from the PR base config.');
   const project = `jobpulse-upgrade-${randomUUID()}`;
