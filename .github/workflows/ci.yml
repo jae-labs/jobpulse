@@ -5,7 +5,7 @@ name: CI
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch: {}
 
 permissions:
@@ -393,10 +393,14 @@ jobs:
           printf '\njob.status=%s\nci.signal=job\n' "$CI_JOB_RESULT" >> "$BUILDEVENT_FILE"
           buildevents build "$trace_id" "$CI_JOB_START" "$CI_JOB_RESULT"
 
+  security-delta:
+    if: github.event_name == 'pull_request'
+    uses: jae-labs/.github/.github/workflows/security-delta-reusable.yml@d449f31d3130e9be84418e1151ad0bbcd6bf7966
+
   repository-checks:
     name: Repository checks
     if: ${{ always() }}
-    needs: [check, tenant-isolation, scraper-check, migration-rehearsal]
+    needs: [check, tenant-isolation, scraper-check, migration-rehearsal, security-delta]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -414,8 +418,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
         run: |
           echo "$RESULTS" | jq -e --arg event "$EVENT_NAME" '
-            .["migration-rehearsal"] != null and all(to_entries[];
-              if .key == "migration-rehearsal" and ($event == "push" or $event == "workflow_dispatch")
+            .["migration-rehearsal"] != null and .["security-delta"] != null and all(to_entries[];
+              if .key == "security-delta" and $event != "pull_request"
+              then .value.result == "skipped"
+              elif .key == "migration-rehearsal" and ($event == "push" or $event == "workflow_dispatch")
               then .value.result == "skipped"
               else .value.result == "success"
               end)
