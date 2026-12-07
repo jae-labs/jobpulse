@@ -35,7 +35,7 @@ jobs:
     permissions: {}
     steps:
       - name: Require all CI jobs to succeed
-        uses: jae-labs/.github/.github/actions/ci-gate-results@7f25ce1d354202145904e981283935deb0e90b9e
+        uses: jae-labs/.github/.github/actions/ci-gate-results@b9dce76e8f3b531591bd397393f1f1db1e2b6f05
         with:
           expected: >-
             {
@@ -49,7 +49,7 @@ jobs:
   publish-coverage:
     if: ${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: ci-gate
-    uses: jae-labs/.github/.github/workflows/publish-jobpulse-coverage.yml@7f25ce1d354202145904e981283935deb0e90b9e
+    uses: jae-labs/.github/.github/workflows/publish-jobpulse-coverage.yml@b9dce76e8f3b531591bd397393f1f1db1e2b6f05
     permissions:
       contents: read
       id-token: write
