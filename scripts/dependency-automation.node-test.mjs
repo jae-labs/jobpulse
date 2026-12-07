@@ -29,12 +29,14 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
   assert.deepEqual(Object.keys(workflow.on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   for (const key of ['check', 'tenant-isolation', 'scraper-check']) assert.equal(workflow.jobs[key].if, undefined);
-  const gate = workflow.jobs['repository-checks'];
+  const gate = workflow.jobs['ci-gate'];
   assert.equal(gate.name, 'CI Gate');
-  assert.equal(workflow.jobs['repository-checks-compat'], undefined, 'Do not emit a duplicate gate');
+  assert.equal(workflow.jobs['repository-checks'], undefined, 'Do not emit the retired aggregate job');
   assert.equal(Object.values(workflow.jobs).filter((job) => job.name === 'CI Gate').length, 1);
   assert.equal(gate.if, '${{ always() }}');
-  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check', 'migration-rehearsal', 'security-delta', 'pr-security-advisory', 'pr-license-report', 'workflow-audit', 'codeql-result', 'codeql-delta', 'dependency-review']);
+  assert.deepEqual([...gate.needs].sort(), Object.keys(workflow.jobs)
+    .filter((name) => !['ci-gate', 'publish-coverage'].includes(name)).sort(),
+  'Every CI validation job must be a CI Gate dependency');
   const scanner = workflow.jobs['security-delta'];
   assert.equal(scanner.if, "github.event_name == 'pull_request'");
   assert.equal(scanner.needs, undefined);
@@ -71,29 +73,41 @@ test('migration rehearsal covers PRs independently of the clean tenant suite', (
 
 test('CI Gate fails closed for every applicable dependency on every supported event', (t) => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
-  const aggregate = jobs['repository-checks'];
+  const aggregate = jobs['ci-gate'];
   const gate = aggregate.steps.find((step) => step.name === 'Require all CI jobs to succeed');
-  const filter = /jq -e --arg event "\$GITHUB_EVENT_NAME" '([\s\S]+?)' <<< "\$RESULTS"/.exec(gate.run)?.[1];
-  assert.ok(filter, 'Execute the actual required gate policy');
+  assert.ok(gate?.run, 'Execute the actual required gate step');
   if (spawnSync('jq', ['--version']).error?.code === 'ENOENT') return t.skip('jq is not installed');
   for (const event of ['pull_request', 'push', 'workflow_dispatch']) {
     const expected = Object.fromEntries(aggregate.needs.map((key) => {
-      const core = ['check', 'tenant-isolation', 'scraper-check'].includes(key);
-      const applies = core || event === 'pull_request';
-      return [key, { result: applies ? 'success' : 'skipped' }];
+      const condition = jobs[key].if;
+      assert.ok(condition === undefined || condition === "github.event_name == 'pull_request'",
+        `Test the updated event policy for ${key}`);
+      return [key, { result: !condition || event === 'pull_request' ? 'success' : 'skipped' }];
     }));
-    const verify = (data) => spawnSync('jq', ['-e', '--arg', 'event', event, filter],
-      { input: JSON.stringify(data), encoding: 'utf8' }).status;
-    assert.equal(verify(expected), 0, event);
+    const verify = (data) => spawnSync('bash', ['-e', '-c', gate.run], {
+      env: { ...process.env, GITHUB_EVENT_NAME: event, RESULTS: JSON.stringify(data) },
+      encoding: 'utf8',
+    });
+    assert.equal(verify(expected).status, 0, event);
     for (const key of aggregate.needs) {
       const missing = { ...expected };
       delete missing[key];
-      assert.equal(verify(missing), 1, `${event}/missing/${key}`);
-      for (const state of ['success', 'failure', 'cancelled', 'skipped']) {
-        assert.equal(verify({ ...expected, [key]: { result: state } }), state === expected[key].result ? 0 : 1,
-          `${event}/${key}/${state}`);
+      const result = expected[key].result;
+      for (const state of ['success', 'failure', 'cancelled', 'skipped', 'missing']) {
+        const run = verify(state === 'missing' ? missing : { ...expected, [key]: { result: state } });
+        const scenario = `${event}/${key}/${state}`;
+        if (state === result) {
+          assert.equal(run.status, 0, scenario);
+        } else {
+          assert.ok(run.status > 0, scenario);
+          assert.ok(run.stderr.includes(`${key}: expected ${result}, got ${state}`), scenario);
+        }
       }
     }
+    const extra = verify({ ...expected, unexpected: { result: 'success', outputs: { marker: 'opaque-output' } } });
+    assert.ok(extra.status > 0, event);
+    assert.ok(extra.stderr.includes('unexpected: expected no dependency, got success'), event);
+    assert.ok(!extra.stderr.includes('opaque-output'), event);
   }
 });
 
@@ -167,10 +181,10 @@ test('coverage publishing runs only after successful main CI and does not gate P
   const publisher = jobs['publish-coverage'];
   assert.equal(
     publisher.if,
-    "${{ !cancelled() && needs.repository-checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
+    "${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}",
     'a successful main gate still permits coverage publishing when a PR-only upstream job is skipped',
   );
-  assert.equal(publisher.needs, 'repository-checks');
+  assert.equal(publisher.needs, 'ci-gate');
   assert.equal(publisher['continue-on-error'], true);
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
 
