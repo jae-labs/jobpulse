@@ -447,7 +447,7 @@ jobs:
       pull-requests: read
     uses: ./.github/workflows/dependency-review.yml
 
-  repository-checks:
+  ci-gate:
     name: CI Gate
     if: ${{ always() }}
     needs: [check, tenant-isolation, scraper-check, migration-rehearsal, security-delta, pr-security-advisory, pr-license-report, workflow-audit, codeql-result, codeql-delta, dependency-review]
@@ -467,13 +467,24 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -e --arg event "$GITHUB_EVENT_NAME" '
-            (keys == (["check","tenant-isolation","scraper-check","migration-rehearsal","security-delta","pr-security-advisory","pr-license-report","workflow-audit","codeql-result","codeql-delta","dependency-review"] | sort)) and
-            all(to_entries[];
-              .key as $job |
-              .value.result == (if (["check","tenant-isolation","scraper-check"] | index($job)) != null then "success"
-                elif $job == "codeql-result" then (if $event == "pull_request" then "success" else "skipped" end)
-                elif $event == "pull_request" then "success"
-                else "skipped" end))
+            def expected_jobs:
+              (["check", "tenant-isolation", "scraper-check"][] | {job: ., result: "success"}),
+              (["migration-rehearsal", "security-delta", "pr-security-advisory", "pr-license-report",
+                "workflow-audit", "codeql-result", "codeql-delta", "dependency-review"][] |
+                {job: ., result: (if $event == "pull_request" then "success" else "skipped" end)});
+
+            . as $results |
+            [expected_jobs] as $expected |
+            [
+              ($expected[] |
+                . as $entry |
+                ($results[$entry.job].result // "missing") as $actual |
+                select($actual != $entry.result) |
+                "\($entry.job): expected \($entry.result), got \($actual)"),
+              (($results | keys) - ($expected | map(.job)) | .[] |
+                "\(.): expected no dependency, got \($results[.].result // "missing")")
+            ] |
+            if length == 0 then true else error(join("\n")) end
           ' <<< "$RESULTS" > /dev/null
 
       - name: Set up Honeycomb Buildevents
@@ -516,8 +527,8 @@ jobs:
     name: Publish coverage badge
     # The migration rehearsal is intentionally skipped on main pushes.
     # Use the aggregate gate explicitly rather than inheriting the default success() check.
-    if: ${{ !cancelled() && needs.repository-checks.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: repository-checks
+    if: ${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: ci-gate
     continue-on-error: true
     runs-on: ubuntu-latest
     permissions:
