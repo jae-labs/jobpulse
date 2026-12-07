@@ -17,7 +17,7 @@ concurrency:
 jobs:
   shared-ci:
     name: Organization CI
-    uses: jae-labs/.github/.github/workflows/ci-jobpulse.yml@b9dce76e8f3b531591bd397393f1f1db1e2b6f05
+    uses: jae-labs/.github/.github/workflows/ci-jobpulse.yml@28db4b8840b9874ddf9e7cbddc396cf236abcbaf
     permissions:
       contents: read
       actions: read
@@ -35,7 +35,7 @@ jobs:
     permissions: {}
     steps:
       - name: Require all CI jobs to succeed
-        uses: jae-labs/.github/.github/actions/ci-gate-results@b9dce76e8f3b531591bd397393f1f1db1e2b6f05
+        uses: jae-labs/.github/.github/actions/ci-gate-results@28db4b8840b9874ddf9e7cbddc396cf236abcbaf
         with:
           expected: >-
             {
@@ -49,7 +49,7 @@ jobs:
   publish-coverage:
     if: ${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     needs: ci-gate
-    uses: jae-labs/.github/.github/workflows/publish-jobpulse-coverage.yml@b9dce76e8f3b531591bd397393f1f1db1e2b6f05
+    uses: jae-labs/.github/.github/workflows/publish-jobpulse-coverage.yml@28db4b8840b9874ddf9e7cbddc396cf236abcbaf
     permissions:
       contents: read
       id-token: write
