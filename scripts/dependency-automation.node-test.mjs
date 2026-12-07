@@ -27,7 +27,7 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.equal(workflow.concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(workflow.concurrency['cancel-in-progress'], true);
-  assert.deepEqual(workflow.on.merge_group, { types: ['checks_requested'] });
+  assert.deepEqual(Object.keys(workflow.on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   for (const key of ['check', 'tenant-isolation', 'scraper-check']) assert.equal(workflow.jobs[key].if, undefined);
   const gate = workflow.jobs['repository-checks'];
   assert.equal(gate.name, 'CI Gate');
@@ -36,7 +36,7 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.equal(gate.if, '${{ always() }}');
   assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'scraper-check', 'migration-rehearsal', 'security-delta', 'pr-security-advisory', 'pr-license-report', 'workflow-audit', 'codeql-result', 'codeql-delta', 'dependency-review']);
   const scanner = workflow.jobs['security-delta'];
-  assert.equal(scanner.if, "github.event_name == 'pull_request' || github.event_name == 'merge_group'");
+  assert.equal(scanner.if, "github.event_name == 'pull_request'");
   assert.equal(scanner.needs, undefined);
   assert.equal(scanner.secrets, undefined);
   assert.equal(scanner['continue-on-error'], undefined);
@@ -45,13 +45,13 @@ test('CI covers PR updates without branch or path filters and verifies both lock
   assert.match(workflow.jobs['scraper-check'].steps.map((step) => step.run).join('\n'), /uv lock --check/);
 });
 
-test('migration rehearsal covers PRs and queued groups and independent of the clean tenant suite', () => {
+test('migration rehearsal covers PRs independently of the clean tenant suite', () => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
   const tenant = jobs['tenant-isolation'];
   const rehearsal = jobs['migration-rehearsal'];
   assert.equal(tenant.needs, undefined);
   assert.equal(rehearsal.needs, undefined);
-  assert.equal(rehearsal.if, "github.event_name == 'pull_request' || github.event_name == 'merge_group'");
+  assert.equal(rehearsal.if, "github.event_name == 'pull_request'");
   assert.equal(rehearsal['runs-on'], tenant['runs-on']);
   const setup = rehearsal.steps.filter((step) => step.uses && !isTelemetrySetup(step));
   const oldSetup = tenant.steps.filter((step) => /^(Checkout|Set up Node.js|Set up Supabase CLI)$/.test(step.name));
@@ -61,7 +61,7 @@ test('migration rehearsal covers PRs and queued groups and independent of the cl
   const command = rehearsal.steps.find((step) => step.name === 'Rehearse forward migration on existing synthetic data');
   assert.equal(command['timeout-minutes'], 12);
   assert.deepEqual(command.env, {
-    PR_BASE_SHA: '${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}',
+    PR_BASE_SHA: '${{ github.event.pull_request.base.sha }}',
     PR_MERGE_SHA: '${{ github.sha }}',
   });
   assert.equal(command.run, 'node scripts/test-migration-upgrade.mjs "$PR_BASE_SHA" "$PR_MERGE_SHA"');
@@ -69,17 +69,17 @@ test('migration rehearsal covers PRs and queued groups and independent of the cl
   assert.equal(tenant.steps.some((step) => step.run?.includes('test-migration-upgrade.mjs')), false);
 });
 
-test('CI Gate fails closed for every applicable dependency on PR and merge-group events', (t) => {
+test('CI Gate fails closed for every applicable dependency on every supported event', (t) => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
   const aggregate = jobs['repository-checks'];
   const gate = aggregate.steps.find((step) => step.name === 'Require all CI jobs to succeed');
   const filter = /jq -e --arg event "\$GITHUB_EVENT_NAME" '([\s\S]+?)' <<< "\$RESULTS"/.exec(gate.run)?.[1];
   assert.ok(filter, 'Execute the actual required gate policy');
   if (spawnSync('jq', ['--version']).error?.code === 'ENOENT') return t.skip('jq is not installed');
-  for (const event of ['pull_request', 'merge_group', 'push', 'workflow_dispatch']) {
+  for (const event of ['pull_request', 'push', 'workflow_dispatch']) {
     const expected = Object.fromEntries(aggregate.needs.map((key) => {
       const core = ['check', 'tenant-isolation', 'scraper-check'].includes(key);
-      const applies = core || event === 'pull_request' || (event === 'merge_group' && key !== 'codeql-result');
+      const applies = core || event === 'pull_request';
       return [key, { result: applies ? 'success' : 'skipped' }];
     }));
     const verify = (data) => spawnSync('jq', ['-e', '--arg', 'event', event, filter],
@@ -146,8 +146,7 @@ test('telemetry failures do not block CI checks', () => {
     assert.match(setup.if, /github\.event\.pull_request\.user\.login != 'dependabot\[bot\]'/);
     assert.match(setup.if, /github\.actor != 'dependabot\[bot\]'/);
     assert.deepEqual(setup.with, { apikey: '${{ env.HONEYCOMB_API_KEY }}', dataset: 'gha-builds', 'send-init-event': 'false' });
-    assert.match(setup.if, /github\.event_name != 'merge_group'/);
-    assert.equal(setup.env.HONEYCOMB_API_KEY, "${{ github.event_name != 'merge_group' && secrets.HONEYCOMB_API_KEY || '' }}");
+    assert.equal(setup.env.HONEYCOMB_API_KEY, "${{ secrets.HONEYCOMB_API_KEY }}");
     assert.equal(publish.if, "${{ !cancelled() && steps.honeycomb_buildevents.outcome == 'success' }}");
     assert.equal(publish.env.CI_JOB_RESULT, '${{ job.status }}');
     assert.match(publish.run, /\$GITHUB_RUN_ID.*\$GITHUB_RUN_ATTEMPT.*\$GITHUB_JOB/);
