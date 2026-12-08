@@ -31,9 +31,9 @@ test('local Node pin supports the installed DOM test runtime', () => {
     `Node ${nvmrcNode} does not satisfy jsdom's ${domNodeRange}`);
 });
 
-test('CI delegates Node setup to the pinned JobPulse profile', () => {
+test('CI delegates Node setup to the central JobPulse profile', () => {
   assert.match(workflow.jobs['shared-ci'].uses,
-    /^jae-labs\/\.github\/\.github\/workflows\/ci-jobpulse\.yml@[a-f0-9]{40}$/);
+    /^jae-labs\/\.github\/\.github\/workflows\/ci-jobpulse\.yml@main$/);
 });
 
 test('GitHub Actions runs tests on the Node release pinned in .nvmrc',
