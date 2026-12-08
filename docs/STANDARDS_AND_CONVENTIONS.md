@@ -110,7 +110,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | CI job | Name | Verification |
 | --- | --- | --- |
 | `shared-ci` | Organization CI | Code quality, builds, tests, tenant isolation, migration rehearsal, scraper checks, and PR security and dependency validation |
-| `ci-gate` | ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'CI Gate' || 'Branch validation summary' }} | Block merge unless Organization CI passes |
+| `ci-gate` | CI Gate | Block merge unless Organization CI passes |
 | `publish-coverage` | publish-coverage | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
 
 CI resets its disposable stack. Local checks never reset a developer database.
