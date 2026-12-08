@@ -31,9 +31,14 @@ test('local Node pin supports the installed DOM test runtime', () => {
     `Node ${nvmrcNode} does not satisfy jsdom's ${domNodeRange}`);
 });
 
-test('CI delegates Node setup to the central JobPulse profile', () => {
-  assert.match(workflow.jobs['shared-ci'].uses,
-    /^jae-labs\/\.github\/\.github\/workflows\/ci-jobpulse\.yml@main$/);
+test('CI pins Node setup to .nvmrc and delegates org security checks to @main', () => {
+  const setupNode = workflow.jobs.check.steps.find(
+    (s) => typeof s.uses === 'string' && s.uses.startsWith('actions/setup-node@'),
+  );
+  assert.ok(setupNode, 'check job must configure actions/setup-node');
+  assert.equal(setupNode.with['node-version-file'], '.nvmrc');
+  assert.match(workflow.jobs.security.uses,
+    /^jae-labs\/\.github\/\.github\/workflows\/reusable-ci-security\.yml@main$/);
 });
 
 test('GitHub Actions runs tests on the Node release pinned in .nvmrc',

@@ -116,6 +116,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `security` | Security | Shared organization security gate (`reusable-ci-security.yml@main`) on PRs |
 | `dependency-review` | dependency-review | Shared organization dependency review (`reusable-ops-dependency-review.yml@main`) on PRs |
 | `ci-gate` | CI Gate | Block merge unless all required CI jobs pass |
+| `publish-coverage` | publish-coverage | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
 
 CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;
