@@ -45,5 +45,5 @@ test('coverage publishing runs only after successful main CI and does not gate P
   assert.equal(publisher.if, "${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}");
   assert.equal(publisher.needs, 'ci-gate');
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
-  assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/publish-jobpulse-coverage\.yml@main$/);
+  assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/repo-jobpulse-coverage\.yml@main$/);
 });
