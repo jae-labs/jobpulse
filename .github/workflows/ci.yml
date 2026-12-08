@@ -27,7 +27,7 @@ jobs:
       HONEYCOMB_API_KEY: ${{ secrets.HONEYCOMB_API_KEY }}
 
   ci-gate:
-    name: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'CI Gate' || 'Branch validation summary' }}
+    name: CI Gate
     if: ${{ always() }}
     needs: [shared-ci]
     runs-on: ubuntu-24.04
