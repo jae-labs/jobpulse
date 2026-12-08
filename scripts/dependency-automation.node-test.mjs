@@ -27,7 +27,7 @@ test('CI preserves PR triggers and invokes the central organization JobPulse pro
   assert.equal(shared.if, undefined);
 });
 
-test('one credential-free CI Gate propagates the organization result on each event', () => {
+test('one permissionless CI Gate propagates the organization result with optional telemetry', () => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
   const gate = jobs['ci-gate'];
   assert.deepEqual(Object.keys(jobs).sort(), ['ci-gate', 'publish-coverage', 'shared-ci']);
@@ -36,8 +36,17 @@ test('one credential-free CI Gate propagates the organization result on each eve
   assert.equal(gate.if, '${{ always() }}');
   assert.deepEqual(gate.needs, ['shared-ci']);
   assert.deepEqual(gate.permissions, {});
-  assert.equal(gate.steps.length, 1);
-  const [step] = gate.steps;
+  assert.equal(gate.steps.length, 4);
+  const [start, step, setup, publish] = gate.steps;
+  assert.equal(start.id, 'honeycomb_job_started');
+  assert.equal(setup.id, 'honeycomb_buildevents');
+  assert.equal(publish.name, 'Publish Honeycomb job timing');
+  for (const telemetry of [start, setup, publish]) {
+    assert.equal(telemetry['continue-on-error'], true);
+  }
+  assert.equal(setup.env.HONEYCOMB_API_KEY, '${{ secrets.HONEYCOMB_API_KEY }}');
+  assert.equal(setup.with['send-init-event'], 'false');
+  assert.equal(publish.if, "${{ !cancelled() && steps.honeycomb_buildevents.outcome == 'success' }}");
   assert.match(step.uses, /^jae-labs\/\.github\/\.github\/actions\/ci-gate-results@[a-f0-9]{40}$/);
   assert.deepEqual(JSON.parse(step.with.expected), { 'shared-ci': 'success' });
   assert.deepEqual(JSON.parse(step.with.actual), { 'shared-ci': '${{ needs.shared-ci.result }}' });
