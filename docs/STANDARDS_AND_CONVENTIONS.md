@@ -96,7 +96,7 @@ Use focused commit subjects that identify the behavior changed.
 
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on PRs to any branch
 when opened, synchronized, reopened, marked ready, or edited; it also runs on pushes to `main` and on manual dispatch. PRs from forks or automation can require GitHub workflow approval; repository
-settings and GitHub event restrictions still apply. Actions are pinned to commits; dependency
+settings and GitHub event restrictions still apply. Organization reusable workflows track the protected central `main`; third-party workflows and actions are pinned to commits; dependency
 installation uses the committed lockfiles. Concurrency cancels older runs for the same workflow,
 event and ref. CI validates workflows with a checksum-verified actionlint release.
 The verification jobs feed the required `CI Gate` check (`ci-gate` job). On PRs, the
