@@ -109,9 +109,13 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 
 | CI job | Name | Verification |
 | --- | --- | --- |
-| `shared-ci` | Organization CI | Code quality, builds, tests, tenant isolation, migration rehearsal, scraper checks, and PR security and dependency validation |
-| `ci-gate` | CI Gate | Block merge unless Organization CI passes |
-| `publish-coverage` | publish-coverage | Advisory Codecov upload of the frontend and browser UI LCOV reports after successful pushes to `main`; skipped on PRs |
+| `check` | Code Quality & Build Check | Frontend lint, typecheck, unit/browser tests, and production build |
+| `tenant-isolation` | Tenant Isolation Guardrails | Local Supabase schema reset, lint, database & concurrency tests, type parity, and account deletion isolation |
+| `migration-rehearsal` | Migration Upgrade Rehearsal | Forward migration rehearsal on synthetic data (PRs) |
+| `scraper-check` | Scraper Quality & Tests | Python lockfile, ruff, pyright, pip-audit, package build, and Playwright/pytest checks |
+| `security` | Security | Shared organization security gate (`reusable-ci-security.yml@main`) on PRs |
+| `dependency-review` | Dependency review | Shared organization dependency review (`reusable-ops-dependency-review.yml@main`) on PRs |
+| `ci-gate` | CI Gate | Block merge unless all required CI jobs pass |
 
 CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;
