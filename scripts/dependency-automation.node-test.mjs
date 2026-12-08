@@ -12,7 +12,7 @@ test('Dependabot uses the lockfile-aware ecosystems for the workspace and scrape
   assert.deepEqual(scraper.map((entry) => entry['package-ecosystem']), ['uv']);
 });
 
-test('CI preserves PR triggers and invokes the pinned organization JobPulse profile', () => {
+test('CI preserves PR triggers and invokes the central organization JobPulse profile', () => {
   const { on, permissions, concurrency, jobs } = readYaml('.github/workflows/ci.yml');
   assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'ready_for_review', 'edited'] });
   assert.deepEqual(on.push.branches, ['main']);
@@ -21,7 +21,7 @@ test('CI preserves PR triggers and invokes the pinned organization JobPulse prof
   assert.equal(concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
   assert.equal(concurrency['cancel-in-progress'], true);
   const shared = jobs['shared-ci'];
-  assert.match(shared.uses, /^jae-labs\/\.github\/\.github\/workflows\/ci-jobpulse\.yml@[a-f0-9]{40}$/);
+  assert.match(shared.uses, /^jae-labs\/\.github\/\.github\/workflows\/ci-jobpulse\.yml@main$/);
   assert.deepEqual(shared.permissions, { contents: 'read', actions: 'read', checks: 'read', 'pull-requests': 'read' });
   assert.deepEqual(shared.secrets, { HONEYCOMB_API_KEY: '${{ secrets.HONEYCOMB_API_KEY }}' });
   assert.equal(shared.if, undefined);
@@ -39,7 +39,6 @@ test('one credential-free CI Gate propagates the organization result on each eve
   assert.equal(gate.steps.length, 1);
   const [step] = gate.steps;
   assert.match(step.uses, /^jae-labs\/\.github\/\.github\/actions\/ci-gate-results@[a-f0-9]{40}$/);
-  assert.equal(step.uses.split('@')[1], jobs['shared-ci'].uses.split('@')[1]);
   assert.deepEqual(JSON.parse(step.with.expected), { 'shared-ci': 'success' });
   assert.deepEqual(JSON.parse(step.with.actual), { 'shared-ci': '${{ needs.shared-ci.result }}' });
   assert.equal(step['continue-on-error'], undefined);
@@ -52,7 +51,7 @@ test('coverage publishing runs only after successful main CI and does not gate P
   assert.equal(publisher.if, "${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}");
   assert.equal(publisher.needs, 'ci-gate');
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
-  assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/publish-jobpulse-coverage\.yml@[a-f0-9]{40}$/);
+  assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/publish-jobpulse-coverage\.yml@main$/);
   assert.equal(publisher.uses.split('@')[1], jobs['shared-ci'].uses.split('@')[1]);
   assert.deepEqual(publisher.secrets, { HONEYCOMB_API_KEY: '${{ secrets.HONEYCOMB_API_KEY }}' });
 });
