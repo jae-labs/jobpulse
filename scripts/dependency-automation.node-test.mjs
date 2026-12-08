@@ -12,41 +12,28 @@ test('Dependabot uses the lockfile-aware ecosystems for the workspace and scrape
   assert.deepEqual(scraper.map((entry) => entry['package-ecosystem']), ['uv']);
 });
 
-test('CI preserves PR triggers and invokes the central organization JobPulse profile', () => {
+test('CI preserves PR triggers, canonical concurrency, and shared org security workflows', () => {
   const { on, permissions, concurrency, jobs } = readYaml('.github/workflows/ci.yml');
   assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'ready_for_review', 'edited'] });
   assert.deepEqual(on.push.branches, ['main']);
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
   assert.deepEqual(permissions, {});
-  assert.equal(concurrency.group, '${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}');
-  assert.equal(concurrency['cancel-in-progress'], true);
-  const shared = jobs['shared-ci'];
-  assert.match(shared.uses, /^jae-labs\/\.github\/\.github\/workflows\/ci-jobpulse\.yml@main$/);
-  assert.deepEqual(shared.permissions, { contents: 'read', actions: 'read', checks: 'read', 'pull-requests': 'read' });
-  assert.deepEqual(shared.secrets, { HONEYCOMB_API_KEY: '${{ secrets.HONEYCOMB_API_KEY }}' });
-  assert.equal(shared.if, undefined);
+  assert.equal(concurrency.group, 'ci-${{ github.event.pull_request.number || github.ref }}');
+  assert.equal(concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
+  assert.match(jobs.security.uses, /^jae-labs\/\.github\/\.github\/workflows\/reusable-ci-security\.yml@main$/);
+  assert.match(jobs['dependency-review'].uses, /^jae-labs\/\.github\/\.github\/workflows\/reusable-ops-dependency-review\.yml@main$/);
 });
 
-test('one permissionless CI Gate propagates the organization result with optional telemetry', () => {
+test('one permissionless CI Gate evaluates all required jobs without inline telemetry boilerplate', () => {
   const { jobs } = readYaml('.github/workflows/ci.yml');
   const gate = jobs['ci-gate'];
-  assert.deepEqual(Object.keys(jobs).sort(), ['ci-gate', 'publish-coverage', 'shared-ci']);
   assert.equal(Object.values(jobs).filter((job) => job.name === 'CI Gate').length, 1);
   assert.equal(gate.name, 'CI Gate');
   assert.equal(gate.if, '${{ always() }}');
-  assert.deepEqual(gate.needs, ['shared-ci']);
+  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'migration-rehearsal', 'scraper-check', 'security', 'dependency-review']);
   assert.deepEqual(gate.permissions, {});
-  assert.equal(gate.steps.length, 4);
-  const [start, step, setup, publish] = gate.steps;
-  assert.equal(start.id, 'honeycomb_job_started');
-  assert.equal(setup.id, 'honeycomb_buildevents');
-  assert.equal(publish.name, 'Publish Honeycomb job timing');
-  for (const telemetry of [start, setup, publish]) {
-    assert.equal(telemetry['continue-on-error'], true);
-  }
-  assert.equal(setup.env.HONEYCOMB_API_KEY, '${{ secrets.HONEYCOMB_API_KEY }}');
-  assert.equal(setup.with['send-init-event'], 'false');
-  assert.equal(publish.if, "${{ !cancelled() && steps.honeycomb_buildevents.outcome == 'success' }}");
+  assert.equal(gate.steps.length, 1);
+  const [step] = gate.steps;
   assert.match(step.uses, /^jae-labs\/\.github\/\.github\/actions\/ci-gate-results@(?:main|[a-f0-9]{40})$/);
   assert.equal(step['continue-on-error'], undefined);
   assert.equal(step.env, undefined);
