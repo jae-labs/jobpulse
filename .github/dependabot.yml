@@ -9,13 +9,11 @@ updates:
       default-days: 3
     open-pull-requests-limit: 99
     groups:
-      # Keep Storybook core and addons on the same major version.
-      storybook-major:
+      # Keep Storybook core and addons on the same release line.
+      storybook:
         patterns:
           - "storybook"
           - "@storybook/*"
-        update-types:
-          - "major"
       minor-and-patch:
         update-types:
           - "minor"
