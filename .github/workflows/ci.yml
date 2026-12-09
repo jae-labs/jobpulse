@@ -1,8 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, edited]
   workflow_dispatch:
@@ -288,11 +286,3 @@ jobs:
               "security": "${{ needs.security.result }}",
               "dependency-review": "${{ needs.dependency-review.result }}"
             }
-
-  publish-coverage:
-    if: ${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    needs: ci-gate
-    permissions:
-      contents: read
-      id-token: write
-    uses: jae-labs/.github/.github/workflows/repo-jobpulse-coverage.yml@main

@@ -15,8 +15,7 @@ test('Dependabot uses the lockfile-aware ecosystems for the workspace and scrape
 test('CI preserves PR triggers, canonical concurrency, and shared org security workflows', () => {
   const { on, permissions, concurrency, jobs } = readYaml('.github/workflows/ci.yml');
   assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'ready_for_review', 'edited'] });
-  assert.deepEqual(on.push.branches, ['main']);
-  assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'push', 'workflow_dispatch']);
+  assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'workflow_dispatch']);
   assert.deepEqual(permissions, {});
   assert.equal(concurrency.group, 'ci-${{ github.event.pull_request.number || github.ref }}');
   assert.equal(concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
@@ -39,11 +38,17 @@ test('one permissionless CI Gate evaluates all required jobs without inline tele
   assert.equal(step.env, undefined);
 });
 
-test('coverage publishing runs only after successful main CI and does not gate PRs', () => {
-  const { jobs } = readYaml('.github/workflows/ci.yml');
+test('coverage publishing runs from standalone main workflow and does not gate PRs', () => {
+  const ci = readYaml('.github/workflows/ci.yml');
+  assert.equal(ci.jobs['publish-coverage'], undefined);
+
+  const { on, permissions, concurrency, jobs } = readYaml('.github/workflows/coverage.yml');
+  assert.deepEqual(on.push.branches, ['main']);
+  assert.deepEqual(Object.keys(on).sort(), ['push', 'workflow_dispatch']);
+  assert.deepEqual(permissions, {});
+  assert.equal(concurrency.group, 'coverage-${{ github.ref }}');
+  assert.equal(concurrency['cancel-in-progress'], false);
   const publisher = jobs['publish-coverage'];
-  assert.equal(publisher.if, "${{ !cancelled() && needs.ci-gate.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}");
-  assert.equal(publisher.needs, 'ci-gate');
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
   assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/repo-jobpulse-coverage\.yml@main$/);
 });
