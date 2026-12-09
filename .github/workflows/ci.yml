@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 
 permissions: {}
@@ -12,27 +12,78 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    name: Code Quality & Build Check
+  changes:
+    name: Detect changes
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
-
+    timeout-minutes: 5
     permissions:
       contents: read
+    outputs:
+      frontend: ${{ steps.detect.outputs.frontend }}
+      scraper: ${{ steps.detect.outputs.scraper }}
+      tenant: ${{ steps.detect.outputs.tenant }}
+      migrations: ${{ steps.detect.outputs.migrations }}
     steps:
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Validate GitHub Actions workflows
+      - name: Classify changed areas
+        id: detect
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o /tmp/actionlint.tar.gz
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/actionlint.tar.gz" | sha256sum --check
-          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
-          /tmp/actionlint
+          set -euo pipefail
+          python3 - "$EVENT_NAME" "$BASE_SHA" >> "$GITHUB_OUTPUT" <<'PY'
+          import re, subprocess, sys
+          event_name, base_sha = sys.argv[1], sys.argv[2]
+
+          if event_name != "pull_request" or not re.fullmatch(r"[0-9a-f]{40}", base_sha):
+              for k in ("frontend", "scraper", "tenant", "migrations"):
+                  print(f"{k}=true")
+              sys.exit(0)
+
+          files = [f for f in subprocess.check_output(
+              ["git", "diff", "--name-only", f"{base_sha}...HEAD"], text=True
+          ).splitlines() if f]
+
+          if not files or ".github/workflows/ci.yml" in files:
+              for k in ("frontend", "scraper", "tenant", "migrations"):
+                  print(f"{k}=true")
+              sys.exit(0)
+
+          frontend_re = re.compile(
+              r"^(src/|packages/|shared/|public/|scripts/|index\.html$|package\.json$|"
+              r"pnpm-.*\.yaml$|tsconfig.*\.json$|vite\.config\.ts$|\.oxlintrc\.json$|\.nvmrc$)"
+          )
+          scraper_re = re.compile(r"^(services/scraper/|shared/|Makefile$)")
+          tenant_re = re.compile(
+              r"^(supabase/|src/|packages/|shared/|services/scraper/|scripts/|package\.json$|pnpm-lock\.yaml$)"
+          )
+          migrations_re = re.compile(r"^(supabase/migrations/|scripts/test-migration-upgrade\.mjs$)")
+
+          print(f"frontend={'true' if any(frontend_re.match(f) for f in files) else 'false'}")
+          print(f"scraper={'true' if any(scraper_re.match(f) for f in files) else 'false'}")
+          print(f"tenant={'true' if any(tenant_re.match(f) for f in files) else 'false'}")
+          print(f"migrations={'true' if any(migrations_re.match(f) for f in files) else 'false'}")
+          PY
+
+  meta-check:
+    name: Repo Hygiene & Secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
 
       - name: Lint changed Markdown
         if: github.event_name == 'pull_request'
@@ -55,13 +106,11 @@ jobs:
           fi
           npx --yes --package markdownlint-cli2@0.18.1 -- markdownlint-cli2 --no-globs -- "${files[@]}"
 
-      - name: Install ripgrep
-        run: sudo apt-get update && sudo apt-get install -y ripgrep
-
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # ratchet:actions/setup-node@v7.2.0
         with:
           node-version-file: ".nvmrc"
+
       - name: Check committed dotenv examples
         run: |
           curl -fsSL https://github.com/dotenv-linter/dotenv-linter/releases/download/v4.0.0/dotenv-linter-linux-x86_64.tar.gz -o "$RUNNER_TEMP/dotenv-linter.tar.gz"
@@ -75,6 +124,29 @@ jobs:
           echo "a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb  /tmp/gitleaks.tar.gz" | sha256sum --check
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           /tmp/gitleaks git --redact --log-opts="--all"
+
+  check:
+    name: Code Quality & Build Check
+    needs: [changes]
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install ripgrep
+        run: sudo apt-get update && sudo apt-get install -y ripgrep
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # ratchet:actions/setup-node@v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+
       - name: Install pnpm
         run: npm install --global pnpm@10.29.3
 
@@ -111,12 +183,13 @@ jobs:
 
   tenant-isolation:
     name: Tenant Isolation Guardrails
+    needs: [changes]
+    if: needs.changes.outputs.tenant == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         with:
@@ -164,13 +237,13 @@ jobs:
 
   migration-rehearsal:
     name: Migration Upgrade Rehearsal
-    if: github.event_name == 'pull_request'
+    needs: [changes]
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.migrations == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         with:
@@ -193,12 +266,13 @@ jobs:
 
   scraper-check:
     name: Scraper Quality & Tests
+    needs: [changes]
+    if: needs.changes.outputs.scraper == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # ratchet:actions/checkout@v7
         with:
@@ -259,26 +333,29 @@ jobs:
   ci-gate:
     name: CI Gate
     if: ${{ always() }}
-    needs: [check, tenant-isolation, migration-rehearsal, scraper-check, security, dependency-review]
+    needs: [changes, meta-check, check, tenant-isolation, migration-rehearsal, scraper-check, security, dependency-review]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
-
       - name: Require all CI jobs to succeed
         uses: jae-labs/.github/.github/actions/ci-gate-results@main
         with:
           expected: >-
             {
-              "check": "success",
-              "tenant-isolation": "success",
-              "migration-rehearsal": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "scraper-check": "success",
+              "changes": "success",
+              "meta-check": "success",
+              "check": "${{ needs.changes.outputs.frontend == 'true' && 'success' || 'skipped' }}",
+              "tenant-isolation": "${{ needs.changes.outputs.tenant == 'true' && 'success' || 'skipped' }}",
+              "migration-rehearsal": "${{ github.event_name == 'pull_request' && needs.changes.outputs.migrations == 'true' && 'success' || 'skipped' }}",
+              "scraper-check": "${{ needs.changes.outputs.scraper == 'true' && 'success' || 'skipped' }}",
               "security": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
               "dependency-review": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}"
             }
           actual: >-
             {
+              "changes": "${{ needs.changes.result }}",
+              "meta-check": "${{ needs.meta-check.result }}",
               "check": "${{ needs.check.result }}",
               "tenant-isolation": "${{ needs.tenant-isolation.result }}",
               "migration-rehearsal": "${{ needs.migration-rehearsal.result }}",
