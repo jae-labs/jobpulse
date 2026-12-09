@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help dev storybook stop db-start db-reset db-restore db-status db-benchmark dump storage-export storage-import backup db-types check
+.PHONY: help dev storybook stop db-start db-reset db-restore db-status db-benchmark dump storage-export storage-import backup db-types check ci
 .PHONY: scrape scrape-test scrape-core scrape-boards scrape-list-boards scrape-backfill scrape-backfill-employers scrape-descriptions scrape-description-audit scrape-validate scrape-harvest scrape-sniff
 .PHONY: scrape-import-boards scrape-discover-boards scrape-harvest-ats scrape-backfill-board-employers scrape-research-employers scrape-enrich-employers scrape-verify-locations scrape-enrich-offices scrape-enrich-ai
 .PHONY: scrape-lint scrape-format scrape-unit scrape-typecheck scrape-request-audit
@@ -157,6 +157,8 @@ check: ## Run the full quality gate (frontend and scraper).
 	@$(MAKE) scrape-lint
 	@$(MAKE) scrape-typecheck
 	@$(MAKE) scrape-unit
+
+ci: check ## Run the full CI quality gate (alias for check).
 
 .PHONY: scrape-company-index scrape-company-pilot
 scrape-company-index: ## Download and index CRO and Irish Overture snapshots locally under ignored .data.
