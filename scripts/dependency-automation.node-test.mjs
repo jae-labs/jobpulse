@@ -14,7 +14,7 @@ test('Dependabot uses the lockfile-aware ecosystems for the workspace and scrape
 
 test('CI preserves PR triggers, canonical concurrency, and shared org security workflows', () => {
   const { on, permissions, concurrency, jobs } = readYaml('.github/workflows/ci.yml');
-  assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'ready_for_review', 'edited'] });
+  assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'ready_for_review'] });
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'workflow_dispatch']);
   assert.deepEqual(permissions, {});
   assert.equal(concurrency.group, 'ci-${{ github.event.pull_request.number || github.ref }}');
@@ -29,7 +29,7 @@ test('one permissionless CI Gate evaluates all required jobs without inline tele
   assert.equal(Object.values(jobs).filter((job) => job.name === 'CI Gate').length, 1);
   assert.equal(gate.name, 'CI Gate');
   assert.equal(gate.if, '${{ always() }}');
-  assert.deepEqual(gate.needs, ['check', 'tenant-isolation', 'migration-rehearsal', 'scraper-check', 'security', 'dependency-review']);
+  assert.deepEqual(gate.needs, ['changes', 'meta-check', 'check', 'tenant-isolation', 'migration-rehearsal', 'scraper-check', 'security', 'dependency-review']);
   assert.deepEqual(gate.permissions, {});
   assert.equal(gate.steps.length, 1);
   const [step] = gate.steps;
