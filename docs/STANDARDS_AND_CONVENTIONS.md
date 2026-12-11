@@ -117,6 +117,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `scraper-check` | Scraper Quality & Tests | Python lockfile, ruff, pyright, pip-audit, package build, and Playwright/pytest checks |
 | `security` | Security | Shared organization security gate (`reusable-ci-security.yml@main`) on PRs |
 | `dependency-review` | dependency-review | Shared organization dependency review (`reusable-ops-dependency-review.yml@main`) on PRs |
+| `browser-tests` | Browser Tests | Required Playwright visual and app browser tests on every CI run |
 | `ci-gate` | CI Gate | Block merge unless all required CI jobs pass |
 
 Advisory Codecov uploads of the frontend and browser UI LCOV reports run separately on pushes to `main` via `.github/workflows/coverage.yml`.

@@ -165,9 +165,7 @@ jobs:
           pnpm run typecheck
           pnpm run test:coverage
           pnpm run build
-          pnpm run build-storybook
           pnpm run test:ui
-          pnpm run test:ui:visual
           test -s coverage/lcov.info
           grep -q '^SF:packages/ui/' coverage/ui-browser/lcov.info
 
@@ -330,10 +328,18 @@ jobs:
       pull-requests: read
     uses: jae-labs/.github/.github/workflows/reusable-ops-dependency-review.yml@main
 
+  browser-tests:
+    name: Browser Tests
+    uses: jae-labs/.github/.github/workflows/reusable-ci-browser.yml@main
+    permissions:
+      contents: read
+    with:
+      package-manager: pnpm
+
   ci-gate:
     name: CI Gate
     if: ${{ always() }}
-    needs: [changes, meta-check, check, tenant-isolation, migration-rehearsal, scraper-check, security, dependency-review]
+    needs: [changes, meta-check, check, tenant-isolation, migration-rehearsal, scraper-check, security, dependency-review, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -343,6 +349,7 @@ jobs:
         with:
           expected: >-
             {
+              "browser-tests": "success",
               "changes": "success",
               "meta-check": "success",
               "check": "${{ needs.changes.outputs.frontend == 'true' && 'success' || 'skipped' }}",
@@ -354,6 +361,7 @@ jobs:
             }
           actual: >-
             {
+              "browser-tests": "${{ needs.browser-tests.result }}",
               "changes": "${{ needs.changes.result }}",
               "meta-check": "${{ needs.meta-check.result }}",
               "check": "${{ needs.check.result }}",

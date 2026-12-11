@@ -29,13 +29,25 @@ test('one permissionless CI Gate evaluates all required jobs without inline tele
   assert.equal(Object.values(jobs).filter((job) => job.name === 'CI Gate').length, 1);
   assert.equal(gate.name, 'CI Gate');
   assert.equal(gate.if, '${{ always() }}');
-  assert.deepEqual(gate.needs, ['changes', 'meta-check', 'check', 'tenant-isolation', 'migration-rehearsal', 'scraper-check', 'security', 'dependency-review']);
+  assert.deepEqual(gate.needs, ['changes', 'meta-check', 'check', 'tenant-isolation', 'migration-rehearsal', 'scraper-check', 'security', 'dependency-review', 'browser-tests']);
   assert.deepEqual(gate.permissions, {});
   assert.equal(gate.steps.length, 1);
   const [step] = gate.steps;
   assert.match(step.uses, /^jae-labs\/\.github\/\.github\/actions\/ci-gate-results@(?:main|[a-f0-9]{40})$/);
   assert.equal(step['continue-on-error'], undefined);
   assert.equal(step.env, undefined);
+  assert.equal(JSON.parse(step.with.expected)['browser-tests'], 'success');
+  assert.equal(JSON.parse(step.with.actual)['browser-tests'], '${{ needs.browser-tests.result }}');
+});
+
+test('Chromium runs in the shared browser workflow on every CI invocation', () => {
+  const { jobs } = readYaml('.github/workflows/ci.yml');
+  assert.deepEqual(jobs['browser-tests'], {
+    name: 'Browser Tests',
+    uses: 'jae-labs/.github/.github/workflows/reusable-ci-browser.yml@main',
+    permissions: { contents: 'read' },
+    with: { 'package-manager': 'pnpm' },
+  });
 });
 
 test('coverage publishing runs from standalone main workflow and does not gate PRs', () => {
