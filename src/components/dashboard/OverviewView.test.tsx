@@ -246,6 +246,20 @@ describe('OverviewView', () => {
     expect(handleNavigate).toHaveBeenCalledWith({ status: 'all', sector: 'all', minMatch: 0 });
   });
 
+  it('opens the appropriate opportunity filters for active and starred summaries', async () => {
+    const navigate = vi.fn();
+    render(<OverviewView overviewMetrics={mockMetrics} onNavigateToJobs={navigate} />);
+    const active = await screen.findByRole('button', { name: /^Active 40$/ });
+    const starred = screen.getByRole('button', { name: /^Starred 8$/ });
+
+    fireEvent.click(active);
+    fireEvent.click(starred);
+    expect(navigate.mock.calls).toEqual([
+      [{ status: 'applied', sector: 'all', minMatch: 0 }],
+      [{ status: 'saved', sector: 'all', minMatch: 0 }],
+    ]);
+  });
+
   it('navigates to high-fit filter when high-fit card is clicked', async () => {
     const handleNavigate = vi.fn();
     render(

@@ -10,21 +10,28 @@ const engine = vi.hoisted(() => ({
   remove: vi.fn(),
   addSource: vi.fn(),
   initialize: vi.fn(),
+  setFilter: vi.fn(),
+  flyTo: vi.fn(),
+  hasHalo: false,
+  canvas: null as HTMLCanvasElement | null,
 }));
 vi.mock('maplibre-gl', () => ({
   setWorkerUrl: vi.fn(), NavigationControl: class {},
   Map: class {
     constructor() { engine.initialize(); }
     addControl() {}
-    on(event: string, callback: (...args: unknown[]) => void) {
-      if (typeof callback === 'function') engine.events.set(event, callback);
+    on(event: string, callbackOrLayer: string | ((...args: unknown[]) => void), listener?: (...args: unknown[]) => void) {
+      const callback = typeof callbackOrLayer === 'function' ? callbackOrLayer : listener;
+      if (callback) engine.events.set(event, callback);
     }
     setStyle = engine.setStyle;
     addSource = engine.addSource;
     addLayer() {}
     getSource() { return { setData: engine.setData }; }
-    getLayer() { return undefined; }
-    getCanvas() { return document.createElement('canvas'); }
+    getLayer() { return engine.hasHalo ? {} : undefined; }
+    getCanvas() { return engine.canvas; }
+    setFilter = engine.setFilter;
+    flyTo = engine.flyTo;
     getBounds() { return { getEast: () => -5, getWest: () => -11, getSouth: () => 51, getNorth: () => 56 }; }
     getZoom() { return 7.5; }
     resize() {}
@@ -40,6 +47,10 @@ beforeEach(() => {
   engine.events.clear();
   engine.addSource.mockClear();
   engine.initialize.mockReset();
+  engine.setFilter.mockClear();
+  engine.flyTo.mockClear();
+  engine.hasHalo = false;
+  engine.canvas = document.createElement('canvas');
 });
 it('retains dots while the next camera response is pending, but clears errors and identity/filter changes', () => {
   const { rerender } = render(<JobsMapCanvas {...props} pins={[pin]} />);
@@ -89,4 +100,33 @@ it('directs users to the list instead of retrying when map graphics are unavaila
   );
   expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   expect(engine.setStyle).not.toHaveBeenCalled();
+});
+
+it('keeps selection and camera in sync with the current pin', () => {
+  engine.hasHalo = true;
+  const { rerender } = render(<JobsMapCanvas {...props} pins={[pin]} selectedPin={pin} />);
+  expect(engine.setFilter).toHaveBeenLastCalledWith('jobpulse-job-halo', ['==', ['get', 'key'], '-6:53']);
+  expect(engine.flyTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ center: [-6, 53], zoom: 12 }));
+
+  rerender(<JobsMapCanvas {...props} pins={[pin]} selectedPin={null} />);
+  expect(engine.setFilter).toHaveBeenLastCalledWith('jobpulse-job-halo', ['==', ['get', 'key'], '']);
+  expect(engine.flyTo).toHaveBeenCalledTimes(1);
+});
+
+it('selects only a visible pin through the current callback and shows a pointer over it', () => {
+  const prior = vi.fn();
+  const current = vi.fn();
+  const { rerender } = render(<JobsMapCanvas {...props} pins={[pin]} onSelectPin={prior} />);
+  rerender(<JobsMapCanvas {...props} pins={[pin]} onSelectPin={current} />);
+
+  act(() => engine.events.get('click')?.({ features: [{ properties: { key: 'not-visible' } }] }));
+  expect(current).not.toHaveBeenCalled();
+
+  act(() => engine.events.get('mouseenter')?.());
+  expect(engine.canvas?.style.cursor).toBe('pointer');
+  act(() => engine.events.get('click')?.({ features: [{ properties: { key: '-6:53' } }] }));
+  expect(current).toHaveBeenCalledExactlyOnceWith(pin);
+  expect(prior).not.toHaveBeenCalled();
+  act(() => engine.events.get('mouseleave')?.());
+  expect(engine.canvas?.style.cursor).toBe('');
 });
