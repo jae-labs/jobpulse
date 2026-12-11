@@ -1,11 +1,13 @@
-"""Operator geocoding credentials must never make unit tests contact production."""
+"""Keep scraper tests isolated from operator credentials and persisted cooldowns."""
 
 import pytest
 
 
 @pytest.fixture(autouse=True)
-def isolate_geocoding_environment(monkeypatch):
-    monkeypatch.delenv("GEOAPIFY_API_KEY", raising=False)
+def isolate_provider_environment(monkeypatch):
+    # Empty values also prevent dotenv from reloading hosted settings in child processes.
+    for key in ("GEOAPIFY_API_KEY", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"):
+        monkeypatch.setenv(key, "")
 
 
 @pytest.fixture(autouse=True)
