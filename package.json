@@ -37,6 +37,7 @@
     "db:test:account-deletion": "node scripts/test-account-deletion.mjs",
     "test:ui": "pnpm --filter @jae-labs/ui test:browser",
     "test:ui:visual": "node scripts/test-ui-visual.mjs",
+    "test:browser": "pnpm run build-storybook && pnpm run test:ui:visual && playwright test --config tests/browser/playwright.config.ts",
     "test:ui:visual:update": "node scripts/test-ui-visual.mjs --update",
     "db:test:crawl": "node scripts/test-crawl-concurrency.mjs"
   },
