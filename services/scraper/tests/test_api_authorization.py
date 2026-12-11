@@ -1,9 +1,10 @@
 """The scraper's service-role API must protect candidate data."""
 
+import json
 from http import HTTPStatus
 from http.client import HTTPConnection, HTTPMessage
 from http.server import ThreadingHTTPServer
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from unittest.mock import Mock
 
 import pytest
@@ -16,6 +17,8 @@ def api_server(monkeypatch):
     """Exercise browser-shaped HTTP requests without database or scraper writes."""
     monkeypatch.delenv("JOBPULSE_API_TOKEN", raising=False)
     monkeypatch.delenv("JOBPULSE_ALLOWED_ORIGIN", raising=False)
+    monkeypatch.setattr(api, "GLOBAL_DATA_VERSION", 0)
+    monkeypatch.setattr(api, "SYNC_LOCK", Lock())
     sync = Mock(return_value={"synced": True})
     database = Mock()
     database.table.return_value.select.return_value.order.return_value.execute.return_value.data = []
@@ -33,15 +36,19 @@ def api_server(monkeypatch):
         thread.join(timeout=2)
 
 
-def request_api(address, method, path, headers):
+def http_request(address, method, path, headers, body=None):
     connection = HTTPConnection(*address, timeout=2)
     try:
-        connection.request(method, path, body="{}" if method == "POST" else None, headers=headers)
+        connection.request(method, path, body=body, headers=headers)
         response = connection.getresponse()
-        response.read()
-        return response.status, dict(response.getheaders())
+        return response.status, dict(response.getheaders()), response.read()
     finally:
         connection.close()
+
+
+def request_api(address, method, path, headers):
+    status, response_headers, _ = http_request(address, method, path, headers, "{}" if method == "POST" else None)
+    return status, response_headers
 
 
 def test_concurrent_sync_is_rejected_and_next_sync_can_run(api_server):
@@ -271,3 +278,110 @@ def test_catalog_rejects_candidate_status_filter(monkeypatch) -> None:
     handler.do_GET()
     assert handler.send_json.call_args.args[1] == HTTPStatus.BAD_REQUEST
     client.table.assert_not_called()
+
+
+def test_public_catalog_page_keeps_deterministic_order_and_its_size_cap(api_server):
+    address, _, database = api_server
+    query = Mock()
+    database.return_value.table.return_value.select.return_value = query
+    query.order.return_value = query
+    query.range.return_value = query
+    query.execute.return_value.data = [{"id": 41, "title": "Synthetic Engineer"}]
+
+    status, _, body = http_request(address, "GET", "/api/jobs?limit=900&offset=8", {})
+
+    assert status == HTTPStatus.OK
+    assert json.loads(body) == [{"id": 41, "title": "Synthetic Engineer"}]
+    database.return_value.table.assert_called_once_with("jobs")
+    assert query.order.call_args_list == [(("last_seen_at",), {"desc": True}), (("id",), {"desc": True})]
+    query.range.assert_called_once_with(8, 107)
+
+
+def test_missing_catalog_job_returns_a_not_found_response(api_server):
+    address, _, database = api_server
+    select = database.return_value.table.return_value.select
+    select.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
+
+    status, _, body = http_request(address, "GET", "/api/jobs/404", {})
+
+    assert status == HTTPStatus.NOT_FOUND
+    assert json.loads(body) == {"error": "Job not found"}
+    select.return_value.eq.assert_called_once_with("id", 404)
+
+
+def test_enqueue_accepts_valid_crawl_parameters_exactly_once(api_server, monkeypatch):
+    from jobpulse_scraper.runtime import queue
+
+    address, sync, _ = api_server
+    worker = object()
+    monkeypatch.setattr(queue, "CrawlQueue", lambda: worker)
+    enqueue = Mock(return_value=4)
+    monkeypatch.setattr(queue, "enqueue_configured", enqueue)
+
+    status, _, body = http_request(
+        address,
+        "POST",
+        "/api/crawl/enqueue",
+        {"Content-Type": "application/json"},
+        json.dumps({"employer": "Synthetic Employer", "limit": 4}),
+    )
+
+    assert status == HTTPStatus.ACCEPTED
+    assert json.loads(body) == {"queued": 4}
+    enqueue.assert_called_once_with(worker, "Synthetic Employer", 4)
+    sync.assert_not_called()
+
+
+@pytest.mark.parametrize("payload", [{"limit": True}, {"limit": 1001}, {"employer": "  "}])
+def test_enqueue_invalid_parameters_do_not_construct_a_worker(api_server, monkeypatch, payload):
+    from jobpulse_scraper.runtime import queue
+
+    address, _, _ = api_server
+    factory = Mock(side_effect=AssertionError("Invalid input must not construct a worker"))
+    monkeypatch.setattr(queue, "CrawlQueue", factory)
+
+    status, _, body = http_request(
+        address, "POST", "/api/crawl/enqueue", {"Content-Type": "application/json"}, json.dumps(payload)
+    )
+
+    assert status == HTTPStatus.BAD_REQUEST
+    assert json.loads(body) == {"error": "Invalid crawl parameters"}
+    factory.assert_not_called()
+
+
+def test_sync_failure_does_not_expose_provider_error_or_stop_the_next_request(api_server):
+    address, sync, _ = api_server
+    sync.side_effect = [
+        RuntimeError("internal provider diagnostics"),
+        {"status": "complete", "added": 1},
+    ]
+
+    failure, _, failure_body = http_request(address, "POST", "/api/sync", {}, "{}")
+    retry, _, retry_body = http_request(address, "POST", "/api/sync", {}, "{}")
+
+    assert failure == HTTPStatus.INTERNAL_SERVER_ERROR
+    assert "persisted vacancies were retained" in json.loads(failure_body)["error"]
+    assert b"internal provider diagnostics" not in failure_body
+    assert retry == HTTPStatus.OK
+    assert json.loads(retry_body) == {"status": "complete", "added": 1}
+
+
+def test_dashboard_count_is_independent_of_the_configured_employer_count(api_server, monkeypatch):
+    address, _, database = api_server
+    monkeypatch.setattr(
+        api,
+        "get_employers_tuples",
+        lambda: [
+            ("Synthetic Research", "Research", 50, "https://research.example.invalid"),
+            ("Synthetic Works", "Operations", 55, "https://works.example.invalid"),
+        ],
+    )
+    select = database.return_value.table.return_value.select
+    select.return_value.execute.return_value.count = 7
+
+    status, _, body = http_request(address, "GET", "/api/dashboard", {})
+
+    assert status == HTTPStatus.OK
+    assert json.loads(body) == {"total": 7, "employers": 2}
+    database.return_value.table.assert_called_once_with("jobs")
+    select.assert_called_once_with("id", count=api.CountMethod.exact, head=True)
