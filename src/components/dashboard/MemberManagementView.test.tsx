@@ -5,6 +5,7 @@ import type { InvitationItem } from '../../hooks/useQueries';
 
 const mockMutateAsync = vi.fn();
 const mockRevokeMutateAsync = vi.fn();
+const directory = vi.hoisted(() => ({ state: vi.fn(), retry: vi.fn(), fetchNext: vi.fn() }));
 
 const mockInvitations: InvitationItem[] = [
   {
@@ -30,10 +31,7 @@ const mockInvitations: InvitationItem[] = [
 ];
 
 vi.mock('../../hooks/useQueries', () => ({
-  useInvitationsQuery: () => ({
-    data: mockInvitations,
-    isLoading: false,
-  }),
+  useInvitationsQuery: directory.state,
   useCreateInvitationMutation: () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
@@ -47,6 +45,7 @@ vi.mock('../../hooks/useQueries', () => ({
 describe('MemberManagementView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    directory.state.mockReset().mockReturnValue({ data: mockInvitations, isLoading: false });
     Object.assign(navigator, {
       clipboard: {
         writeText: vi.fn().mockResolvedValue(undefined),
@@ -61,6 +60,43 @@ describe('MemberManagementView', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Invitations and members');
     expect(screen.getByText('teammate@example.com')).toBeInTheDocument();
     expect(screen.getByText('peer@example.com')).toBeInTheDocument();
+  });
+
+  it('shows a lookup failure instead of stale results and brings the directory back after retry', () => {
+    directory.state.mockReturnValue({ data: mockInvitations, isError: true, isLoading: false, refetch: directory.retry });
+    const view = render(<MemberManagementView currentUserId="synthetic-directory-owner" />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load data.');
+    expect(screen.queryByText(mockInvitations[0].email)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(directory.retry).toHaveBeenCalledTimes(1);
+
+    directory.state.mockReturnValue({ data: mockInvitations, isError: false, isLoading: false, refetch: directory.retry });
+    view.rerender(<MemberManagementView currentUserId="synthetic-directory-owner" />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText(mockInvitations[0].email)).toBeVisible();
+  });
+
+  it('disables pagination while fetching and removes it when the last invitations arrive', () => {
+    const props = { currentUserId: 'synthetic-directory-owner' };
+    directory.state.mockReturnValue({ data: mockInvitations.slice(0, 1), hasNextPage: true, fetchNextPage: directory.fetchNext });
+    const view = render(<MemberManagementView {...props} />);
+    const next = screen.getByRole('button', { name: 'Load more' });
+    fireEvent.click(next);
+    expect(directory.fetchNext).toHaveBeenCalledTimes(1);
+
+    directory.state.mockReturnValue({ data: mockInvitations.slice(0, 1), hasNextPage: true, isFetchingNextPage: true, fetchNextPage: directory.fetchNext });
+    view.rerender(<MemberManagementView {...props} />);
+    const pending = screen.getByRole('button', { name: 'Loading...' });
+    expect(pending).toBeDisabled();
+    fireEvent.click(pending);
+    expect(directory.fetchNext).toHaveBeenCalledTimes(1);
+
+    directory.state.mockReturnValue({ data: mockInvitations, hasNextPage: false });
+    view.rerender(<MemberManagementView {...props} />);
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(screen.getByText(mockInvitations[0].email)).toBeVisible();
+    expect(screen.getByText(mockInvitations[1].email)).toBeVisible();
   });
 
   it('submits new invitation and displays generated link', async () => {
