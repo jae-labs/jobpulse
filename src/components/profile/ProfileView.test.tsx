@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProfileView } from './ProfileView';
+import { DEFAULT_SCORING_WEIGHTS } from '../../lib/scoringRules';
 import type { Job, Profile } from '../../types/job';
 import i18n from '../../lib/i18n';
 
@@ -320,6 +321,54 @@ describe('ProfileView', () => {
     };
     renderProfileView({ profile: profileWithEmptyRules });
     expect(screen.getByRole('heading', { name: 'Scoring Weights & Point Distribution' })).toBeInTheDocument();
+  });
+
+  it('resets scoring weights without discarding edited dealbreakers or exclusion details', async () => {
+    vi.useFakeTimers();
+    const onSaveProfile = vi.fn().mockResolvedValue({ success: true });
+    const negativeSectors = [{ name: 'Field work', keywords: ['overnight travel'], reason: 'Travel restriction' }];
+    renderProfileView({
+      onSaveProfile,
+      profile: {
+        ...mockProfile,
+        scoring_rules: {
+          positive_sectors: [],
+          negative_sectors: negativeSectors,
+          seniority_tiers: [],
+          disqualifiers: ['Internship'],
+          weights: { ...DEFAULT_SCORING_WEIGHTS, sector: 35, disqualification_cap: 3 },
+        },
+      },
+    });
+
+    const input = screen.getByRole('textbox', { name: 'Disqualifiers & Dealbreakers' });
+    const cap = screen.getByRole('slider', { name: 'Disqualification Ceiling Score Cap' });
+    const sector = screen.getByRole('slider', { name: 'Sector Match & Core Specialization' });
+    expect(cap).toHaveAttribute('aria-valuetext', 'Max 3%');
+    expect(sector).toHaveValue('35');
+
+    fireEvent.change(input, { target: { value: '  Weekend work  ' } });
+    fireEvent.blur(input);
+    fireEvent.change(input, { target: { value: 'Weekend work' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(screen.getAllByRole('button', { name: 'Remove Weekend work' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Internship' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Defaults' }));
+    expect(cap).toHaveAttribute('aria-valuetext', `Max ${DEFAULT_SCORING_WEIGHTS.disqualification_cap}%`);
+    expect(sector).toHaveValue(String(DEFAULT_SCORING_WEIGHTS.sector));
+    expect(screen.getByRole('button', { name: 'Remove Weekend work' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Remove Internship' })).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(onSaveProfile).toHaveBeenCalledTimes(1);
+    expect(onSaveProfile.mock.lastCall?.[0].scoring_rules).toMatchObject({
+      negative_sectors: negativeSectors,
+      disqualifiers: ['Weekend work'],
+      weights: DEFAULT_SCORING_WEIGHTS,
+    });
   });
 
   it('keeps scoring weights at the end of Profile', () => {
