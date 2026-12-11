@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
 import { useKeyboardNavigation } from './useKeyboardNavigation';
 import type { Job, JobStatus } from '../../types/job';
 
@@ -73,6 +73,125 @@ describe('useKeyboardNavigation', () => {
         options?: { align?: 'auto' | 'start' | 'center' | 'end'; behavior?: 'auto' | 'smooth' }
       ) => void
     >();
+  });
+
+  function renderShortcuts(options: Partial<Parameters<typeof useKeyboardNavigation>[0]> = {}) {
+    return renderHook(() => useKeyboardNavigation({
+      displayedJobs: mockJobs,
+      selectedJob: mockJobs[0],
+      onSelectJob,
+      onUpdateStatus,
+      isDetailFullScreen: false,
+      setIsDetailFullScreen,
+      layoutMode: 'split',
+      setLayoutMode: vi.fn(),
+      updateUrlParam,
+      scrollToIndex,
+      ...options,
+    }));
+  }
+
+  function press(key: string, shiftKey = false) {
+    const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it('blurs the focused card when the previous job is not mounted', () => {
+    const { getByRole } = render(<button data-job-card="true" data-job-id="2">Current job</button>);
+    renderShortcuts({ selectedJob: mockJobs[1] });
+    const card = getByRole('button', { name: 'Current job' });
+    card.focus();
+    card.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(onSelectJob).toHaveBeenCalledExactlyOnceWith(mockJobs[0]);
+    expect(updateUrlParam).toHaveBeenCalledExactlyOnceWith('job', '1');
+    expect(card).not.toHaveFocus();
+  });
+
+  it('switches layouts with no jobs and keeps job shortcuts disabled in the map', () => {
+    const setLayoutMode = vi.fn();
+    const { unmount } = renderShortcuts({ displayedJobs: [], layoutMode: 'list', setLayoutMode });
+    expect(press('j')).toBe(false);
+    expect(press('L')).toBe(true);
+    expect(press('S')).toBe(true);
+    expect(press('M')).toBe(true);
+    expect(setLayoutMode.mock.calls).toEqual([['list'], ['split'], ['map']]);
+    unmount();
+    renderShortcuts({ layoutMode: 'map' });
+    expect(press('ArrowDown')).toBe(false);
+    expect(onSelectJob).not.toHaveBeenCalled();
+  });
+
+  it('scrolls the full-screen reading pane with page, space, and boundary keys', () => {
+    const { container } = render(
+      <div id="fullscreen-job-dialog"><div data-inspector-scroll-body /></div>
+    );
+    const body = container.querySelector<HTMLElement>('[data-inspector-scroll-body]')!;
+    const scrollBy = vi.fn();
+    body.scrollBy = scrollBy;
+    Object.defineProperty(body, 'scrollHeight', { value: 1300 });
+    renderShortcuts({ isDetailFullScreen: true });
+
+    for (const [key, shift] of [['PageDown', false], [' ', false], ['PageUp', false], [' ', true]] as const) {
+      expect(press(key, shift)).toBe(true);
+    }
+    expect(scrollBy.mock.calls).toEqual([[{ top: 400 }], [{ top: 400 }], [{ top: -400 }], [{ top: -400 }]]);
+    expect(press('End')).toBe(true);
+    expect(body.scrollTop).toBe(1300);
+    expect(press('Home')).toBe(true);
+    expect(body.scrollTop).toBe(0);
+  });
+
+  it('saves the selected job and clears selection when leaving full screen in list layout', () => {
+    const onToggleSaved = vi.fn();
+    renderShortcuts({ layoutMode: 'list', isDetailFullScreen: true, onToggleSaved });
+    expect(press('s')).toBe(true);
+    expect(onToggleSaved).toHaveBeenCalledExactlyOnceWith(mockJobs[0]);
+    expect(press('f')).toBe(true);
+    const toggleFullScreen = setIsDetailFullScreen.mock.calls[0][0];
+    expect(typeof toggleFullScreen === 'function' && toggleFullScreen(true)).toBe(false);
+    expect(onSelectJob).toHaveBeenCalledWith(null);
+    expect(updateUrlParam).toHaveBeenCalledWith('job', null);
+
+    vi.clearAllMocks();
+    press('Escape');
+    expect(setIsDetailFullScreen).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onSelectJob).toHaveBeenCalledExactlyOnceWith(null);
+    expect(updateUrlParam).toHaveBeenCalledExactlyOnceWith('job', null);
+  });
+
+  it('dismisses the selected job and focuses the next card', () => {
+    const { getByRole } = render(<button data-job-id="2">Next job</button>);
+    renderShortcuts();
+    expect(press('d')).toBe(true);
+    expect(onUpdateStatus).toHaveBeenCalledExactlyOnceWith(mockJobs[0], 'not_interested');
+    expect(onSelectJob).toHaveBeenCalledExactlyOnceWith(mockJobs[1]);
+    expect(updateUrlParam).toHaveBeenCalledExactlyOnceWith('job', '2');
+    expect(getByRole('button', { name: 'Next job' })).toHaveFocus();
+  });
+
+  it('restores a dismissed job and moves the full-screen reader to the next job', () => {
+    const dismissed: Job = { ...mockJobs[0], status: 'not_interested' };
+    const { container } = render(
+      <div id="fullscreen-job-dialog"><div data-inspector-scroll-body tabIndex={0} /></div>
+    );
+    const body = container.querySelector<HTMLElement>('[data-inspector-scroll-body]')!;
+    body.scrollTop = 500;
+    renderShortcuts({ isDetailFullScreen: true, selectedJob: dismissed, displayedJobs: [dismissed, mockJobs[1]] });
+    expect(press('D')).toBe(true);
+    expect(onUpdateStatus).toHaveBeenCalledExactlyOnceWith(dismissed, 'new');
+    expect(onSelectJob).toHaveBeenCalledExactlyOnceWith(mockJobs[1]);
+    expect(body.scrollTop).toBe(0);
+    expect(body).toHaveFocus();
+  });
+
+  it('closes the full-screen reader when dismissing the final job', () => {
+    renderShortcuts({ isDetailFullScreen: true, displayedJobs: [mockJobs[0]] });
+    expect(press('d')).toBe(true);
+    expect(onSelectJob).toHaveBeenCalledExactlyOnceWith(null);
+    expect(updateUrlParam).toHaveBeenCalledExactlyOnceWith('job', null);
+    expect(setIsDetailFullScreen).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onUpdateStatus).toHaveBeenCalledExactlyOnceWith(mockJobs[0], 'not_interested');
   });
 
   it('navigates to next job with "j" or "ArrowDown" when active target is a job card button', () => {
