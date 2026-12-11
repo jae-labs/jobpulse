@@ -17,8 +17,6 @@
   <a href="https://buymeacoffee.com/luiz1361"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-donate-orange.svg?logo=buymeacoffee" alt="Buy Me A Coffee" /></a>
 </p>
 
-The coverage badge measures the frontend and UI tests on `main`; it does not include the Python scraper, SQL, or standalone Node scripts. Download `test-coverage` from the [CI run](https://github.com/jae-labs/jobpulse/actions/workflows/ci.yml) to inspect its report.
-
 JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects Irish vacancies, calculates a separate match score for each candidate, and tracks each person's application status. The scraper runs locally; the dashboard reads user-scoped data through Supabase Auth and row-level security.
 
 ## Features
