@@ -18,7 +18,9 @@
   narratives or finding IDs. Preserve negative security tests and database invariants.
 - All code changes must go through a pull request with passing CI checks; merge only after CI passes.
   Run required local checks before opening or updating a PR.
-- Every time code changes, scan and update affected docs, tests, and CI workflows in the same change.
+- Update affected docs and CI workflows in the same change when needed.
+- Keep tests aligned with behavior changes. Add tests for new behavior, update tests when behavior changes, and remove tests for deleted behavior while keeping coverage for behavior that remains.
+- Use synthetic fixtures, assert observable outcomes, and run the relevant tests before submitting changes.
 - Never edit applied database migrations, bypass checks, expose secrets, or reset developer data.
   Hosted schema and configuration changes remain separate from publishing source.
 - Apply these preferences to READMEs, guides, agent instructions, templates, and code comments.
