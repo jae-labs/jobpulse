@@ -23,6 +23,34 @@ describe('CategoryBreakdownChart sector navigation', () => {
     expect(onSelect).toHaveBeenLastCalledWith('Uncategorized');
   });
 
+  it('shows share of the whole result set and restores the selected sector after hover', () => {
+    const onSelect = vi.fn();
+    render(<CategoryBreakdownChart
+      categories={[
+        { name: 'Synthetic Platform', value: 12, avgMatch: 80 },
+        { name: 'Synthetic Design', value: 3, avgMatch: 55 },
+      ]}
+      totalJobs={50}
+      onSelectCategory={onSelect}
+    />);
+    const platform = screen.getByTitle('Synthetic Platform');
+    const design = screen.getByTitle('Synthetic Design');
+
+    expect(screen.getByRole('button', { name: 'Synthetic Platform' })).toHaveTextContent('24%');
+    fireEvent.click(design);
+    expect(screen.getByRole('button', { name: 'Synthetic Design' })).toHaveTextContent('6%');
+
+    fireEvent.mouseEnter(platform);
+    expect(screen.getByRole('button', { name: 'Synthetic Platform' })).toHaveTextContent('24%');
+    fireEvent.mouseLeave(platform);
+
+    const selected = screen.getByRole('button', { name: 'Synthetic Design' });
+    expect(selected).toHaveTextContent('6%');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('Synthetic Design');
+    fireEvent.click(selected);
+    expect(onSelect.mock.calls).toEqual([['Synthetic Design'], ['Synthetic Design']]);
+  });
+
   it('translates Other without changing its database filter value', async () => {
     await i18n.changeLanguage('pt-BR');
     const onSelect = vi.fn();
