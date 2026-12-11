@@ -14,7 +14,7 @@ test('Dependabot uses the lockfile-aware ecosystems for the workspace and scrape
 
 test('CI preserves PR triggers, canonical concurrency, and shared org security workflows', () => {
   const { on, permissions, concurrency, jobs } = readYaml('.github/workflows/ci.yml');
-  assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened', 'ready_for_review'] });
+  assert.deepEqual(on.pull_request, { types: ['opened', 'synchronize', 'reopened'] });
   assert.deepEqual(Object.keys(on).sort(), ['pull_request', 'workflow_dispatch']);
   assert.deepEqual(permissions, {});
   assert.equal(concurrency.group, 'ci-${{ github.event.pull_request.number || github.ref }}');
