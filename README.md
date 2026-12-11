@@ -103,11 +103,7 @@ for the access inventory, new-feature requirements, and CI publishing checks.
 
 ## Contributing
 
-Follow the [required verification contract](AGENTS.md#required-verification) before opening or updating a pull request.
-All code changes must go through a pull request with passing CI checks; merge only after CI passes.
-See [maintainer preferences](AGENTS.md#maintainer-preferences).
-Database changes use a new forward migration and regenerated TypeScript/Python types.
-See [CI gates](docs/STANDARDS_AND_CONVENTIONS.md#ci-gates) for verification of published source.
+See [CONTRIBUTING.md](https://github.com/jae-labs/jobpulse?tab=contributing-ov-file).
 
 ## Agent Notes
 
