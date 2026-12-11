@@ -6,20 +6,20 @@ import App from './App';
 
 // The command palette shortcut must be owned by the always-mounted shell, not by the
 // lazily mounted palette itself. This integration test presses Cmd+K against the real App.
-vi.mock('./hooks/useAuthSession', () => ({
-  useAuthSession: () => ({
-    session: { user: { id: 'synthetic-owner', email: 'owner@example.invalid' } },
-    isAuthorized: true,
-    authError: null,
-    isAuthChecking: false,
-  }),
+const scenario = vi.hoisted(() => ({
+  auth: vi.fn(),
+  overview: vi.fn(),
+  retry: vi.fn(),
+  session: { user: { id: 'synthetic-owner', email: 'owner@example.invalid' } },
 }));
+
+vi.mock('./hooks/useAuthSession', () => ({ useAuthSession: scenario.auth }));
 
 vi.mock('./hooks/useQueries', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./hooks/useQueries')>();
   return {
     ...actual,
-    useOverviewMetricsQuery: () => ({ data: undefined, isLoading: false, error: null, refetch: vi.fn() }),
+    useOverviewMetricsQuery: scenario.overview,
     useProfileQuery: () => ({ data: undefined, isLoading: false, error: null }),
     useUpdateJobStatusMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
     useSaveProfileMutation: () => ({ mutateAsync: vi.fn() }),
@@ -38,11 +38,11 @@ vi.mock('./components/privacy/PrivacyView', () => ({ PrivacyView: () => null }))
 vi.mock('./components/profile/ProfileView', () => ({ ProfileView: () => null }));
 vi.mock('./components/dashboard/ScoringProgress', () => ({ ScoringProgress: () => null }));
 
-function renderApp() {
+function renderApp(path = '/overview') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/overview']}>
+      <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>
@@ -51,6 +51,9 @@ function renderApp() {
 
 describe('command palette global shortcut', () => {
   beforeEach(() => {
+    scenario.auth.mockReturnValue({ session: scenario.session, isAuthorized: true, authError: null, isAuthChecking: false });
+    scenario.overview.mockReturnValue({ data: undefined, isLoading: false, error: null, refetch: scenario.retry });
+    scenario.retry.mockReset();
     Element.prototype.scrollIntoView = vi.fn();
   });
 
@@ -69,5 +72,45 @@ describe('command palette global shortcut', () => {
     renderApp();
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('app shell route and load states', () => {
+  beforeEach(() => {
+    scenario.auth.mockReturnValue({ session: scenario.session, isAuthorized: true, authError: null, isAuthChecking: false });
+    scenario.overview.mockReturnValue({ data: undefined, isLoading: false, error: null, refetch: scenario.retry });
+    scenario.retry.mockReset();
+  });
+
+  it('handles an unknown route and supports numeric keyboard navigation', async () => {
+    renderApp('/unknown-example-route');
+    expect(await screen.findByRole('heading', { name: 'Overview', level: 1 })).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: '2' });
+    expect(await screen.findByRole('heading', { name: 'Opportunities', level: 1 })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: '3' });
+    expect(await screen.findByRole('heading', { name: 'Tax Calculator', level: 1 })).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: '1' });
+    expect(await screen.findByRole('heading', { name: 'Overview', level: 1 })).toBeInTheDocument();
+    expect(document.title).toBe('Overview | JobPulse');
+  });
+
+  it('shows progress while checking authentication instead of mounting workspace navigation', () => {
+    scenario.auth.mockReturnValue({ session: null, isAuthorized: false, authError: null, isAuthChecking: true });
+    renderApp();
+
+    expect(screen.getByText(/verifying/i)).toBeInTheDocument();
+    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+  });
+
+  it('lets the user retry a failed overview request or dismiss its alert', () => {
+    scenario.overview.mockReturnValue({ data: undefined, isLoading: false, error: new Error('Example failure'), refetch: scenario.retry });
+    renderApp();
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Network error");
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(scenario.retry).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss error' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
