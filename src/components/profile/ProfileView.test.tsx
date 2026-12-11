@@ -263,22 +263,21 @@ describe('ProfileView', () => {
     expect(screen.getByText(i18n.t('profile.autoSaveError'))).toBeInTheDocument();
   });
 
-  it('toggles work mode and triggers save', async () => {
+  it('removes only the selected work mode and saves that preference once', async () => {
     vi.useFakeTimers();
     const handleSave = vi.fn().mockResolvedValue({ success: true });
     renderProfileView({ onSaveProfile: handleSave });
 
-    // Click Remote work mode pill/button to toggle it
-    const hybridButton = screen.getAllByRole('button', { name: /hybrid/i })[0];
-    if (hybridButton) {
-      fireEvent.click(hybridButton);
-    }
+    const hybrid = screen.getByRole('button', { name: 'Hybrid', pressed: true });
+    const remote = screen.getByRole('button', { name: 'Remote', pressed: true });
+    expect(handleSave).not.toHaveBeenCalled();
+    fireEvent.click(hybrid);
+    expect(hybrid).toHaveAttribute('aria-pressed', 'false');
+    expect(remote).toHaveAttribute('aria-pressed', 'true');
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(800);
-    });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
 
-    expect(handleSave).toHaveBeenCalled();
+    expect(handleSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ work_mode: 'Remote' }));
   });
 
   it('keeps unset work mode neutral and permits clearing the last preference', async () => {

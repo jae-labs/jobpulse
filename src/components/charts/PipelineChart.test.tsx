@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { PipelineChart } from './PipelineChart';
 
@@ -25,40 +25,28 @@ describe('PipelineChart', () => {
       />
     );
 
-    // Each stage must be present in both the chart XAxis tick (<text>) and the pill (<span class="truncate">)
-    for (const stageName of ['New', 'Applied', 'Interview', 'Rejected']) {
-      const elements = screen.getAllByText(stageName);
-      expect(elements.length).toBeGreaterThanOrEqual(2);
-      // Verify one is the SVG tick text
-      const svgTick = container.querySelector(`text[font-size="10"]`);
-      expect(svgTick).toBeInTheDocument();
-    }
+    const ticks = [...container.querySelectorAll('svg text')].map((tick) => tick.textContent);
+    expect(ticks.filter((text) => ['New', 'Applied', 'Interview', 'Rejected'].includes(text ?? '')))
+      .toEqual(['New', 'Applied', 'Interview', 'Rejected']);
 
-    // Verify stage counts are displayed
-    expect(screen.getAllByText('8').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('3').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('1').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('0').length).toBeGreaterThanOrEqual(1);
+    for (const [stage, count] of [['New', 8], ['Applied', 3], ['Interview', 1], ['Rejected', 0]] as const) {
+      const pill = screen.getByRole('button', { name: new RegExp(`^${stage}`) });
+      expect(within(pill).getByText(String(count), { exact: true })).toBeVisible();
+    }
   });
 
-  it('calls onSelectStatus when a stage pill or tick is clicked', () => {
+  it('selects independently from the Interview pill and the Applied axis tick', () => {
     const handleSelectStatus = vi.fn();
-    render(
-      <PipelineChart
-        counts={mockCounts}
-        stageAverages={mockStageAverages}
-        onSelectStatus={handleSelectStatus}
-      />
+    const { container } = render(
+      <PipelineChart counts={mockCounts} stageAverages={mockStageAverages} onSelectStatus={handleSelectStatus} />
     );
 
-    // Click the Interview pill
-    const interviewElements = screen.getAllByText('Interview');
-    const pillElement = interviewElements.find((el) => el.tagName.toLowerCase() === 'span');
-    expect(pillElement).toBeDefined();
-    if (pillElement) {
-      fireEvent.click(pillElement);
-      expect(handleSelectStatus).toHaveBeenCalledWith('interviewing');
-    }
+    fireEvent.click(screen.getByRole('button', { name: /^Interview/ }));
+    const appliedTicks = [...container.querySelectorAll('svg text')].filter((tick) => tick.textContent === 'Applied');
+    expect(appliedTicks).toHaveLength(1);
+    fireEvent.click(appliedTicks[0]);
+
+    expect(handleSelectStatus.mock.calls).toEqual([['interviewing'], ['applied']]);
   });
 
   it('does not turn unassessed stages into zero-percent match averages', () => {
