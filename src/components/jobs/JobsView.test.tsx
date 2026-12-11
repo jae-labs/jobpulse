@@ -5,16 +5,23 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { JobsView } from './JobsView';
 import type { Job } from '../../types/job';
 import { useState } from 'react';
-const linked = vi.hoisted(() => ({ data: null as Job | null, jobs: null as Job[] | null }));
+const linked = vi.hoisted(() => ({ data: null as Job | null,
+  jobs: null as Job[] | null,
+  useLocalJobs: false,
+  loadError: false,
+  saveError: false,
+  refetch: vi.fn(),
+  save: vi.fn(),
+ }));
 
 vi.mock('./JobsMapView', () => ({ default: ({ onSelectLocation }: { onSelectLocation?: (location: string) => void }) => <section aria-label="Synthetic map view">{onSelectLocation ? <button onClick={() => onSelectLocation("Dublin")}>Synthetic Dublin dot</button> : null}</section> }));
 
 vi.mock('../../hooks/useQueries', () => ({
   useJobByIdQuery: () => ({ data: linked.data, isLoading: false }),
-  useUpdateJobSavedMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  useUpdateJobSavedMutation: () => ({ mutate: linked.save, isPending: false, isError: linked.saveError }),
   useUpdateJobStatusMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useJobsInfiniteQuery: () => ({
-    data: {
+    data: linked.useLocalJobs ? undefined : {
       pages: [
         {
           items: linked.jobs ?? [
@@ -41,12 +48,12 @@ vi.mock('../../hooks/useQueries', () => ({
       ],
     },
     isLoading: false,
-    isError: false,
+    isError: linked.loadError,
     error: null,
     isFetchingNextPage: false,
     hasNextPage: false,
     fetchNextPage: vi.fn(),
-    refetch: vi.fn(),
+    refetch: linked.refetch,
   }),
 }));
 
@@ -57,6 +64,11 @@ describe('JobsView Search Input', () => {
   beforeEach(() => {
     linked.data = null;
     linked.jobs = null;
+    linked.useLocalJobs = false;
+    linked.loadError = false;
+    linked.saveError = false;
+    linked.refetch.mockReset();
+    linked.save.mockReset();
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -66,16 +78,73 @@ describe('JobsView Search Input', () => {
 
   const renderJobsView = (
     initialEntries: string[] = ['/opportunities'],
-    selectedJob: Job | null = null
+    selectedJob: Job | null = null,
+    props: Partial<React.ComponentProps<typeof JobsView>> = {}
   ) => {
     return render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={initialEntries}>
-          <JobsView onSelectJob={vi.fn()} userId="user@example.com" selectedJob={selectedJob} />
+          <JobsView onSelectJob={vi.fn()} userId="user@example.com" selectedJob={selectedJob} {...props} />
         </MemoryRouter>
       </QueryClientProvider>
     );
   };
+
+  const exampleJob: Job = {
+    id: 21,
+    title: 'Example opportunity',
+    company: 'Example company',
+    location: 'Example City',
+    sector: 'Example Sector',
+    employment_type: 'Full time',
+    status: 'new',
+    relevance: 50,
+    salary_text: null,
+    matched_skills: [],
+    url: 'https://example.invalid/job',
+    last_seen_at: '2026-01-01',
+    source: 'Example',
+  };
+
+  it('offers sectors and locations derived from supplied jobs when paging is unavailable', () => {
+    linked.useLocalJobs = true;
+    renderJobsView(['/opportunities'], null, {
+      jobs: [exampleJob, { ...exampleJob, id: 22, location: '', sector: undefined }],
+    });
+
+    expect(screen.getByRole('option', { name: /Example Sector/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Uncategorized/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Example City/ })).toBeInTheDocument();
+  });
+
+  it('shows a network error and retries the jobs request on demand', () => {
+    linked.loadError = true;
+    renderJobsView();
+
+    expect(screen.getByText('Network error')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(linked.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears selection when changing filters produces no opportunities', () => {
+    linked.jobs = [];
+    const selectJob = vi.fn();
+    renderJobsView(['/opportunities'], null, { onSelectJob: selectJob });
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Posting availability' }), { target: { value: 'unverified' } });
+    expect(screen.getByText('No Matching Opportunities Found')).toBeInTheDocument();
+    expect(selectJob).toHaveBeenLastCalledWith(null);
+  });
+
+  it('saves the selected opportunity from the keyboard and surfaces a save failure', () => {
+    linked.jobs = [exampleJob];
+    linked.saveError = true;
+    renderJobsView(['/opportunities'], exampleJob);
+
+    fireEvent.keyDown(window, { key: 's' });
+    expect(linked.save).toHaveBeenCalledExactlyOnceWith({ job: exampleJob, saved: true });
+    expect(screen.getAllByRole('alert').some((alert) => alert.textContent === 'Could not update Favorite. Try again.')).toBe(true);
+  });
 
   it('exposes an accessible posting availability filter with explicit history scope', () => {
     renderJobsView(['/opportunities']);
