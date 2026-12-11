@@ -1,7 +1,10 @@
 import { consumeInvitationParameters } from '../../lib/invitationContext';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { LoginView } from './LoginView';
+import { supabase } from '../../lib/supabase';
+
+vi.mock('../../lib/logger', () => ({ reportError: vi.fn() }));
 
 // Mock supabase client
 vi.mock('../../lib/supabase', () => ({
@@ -34,6 +37,34 @@ describe('LoginView', () => {
         queryParams: expect.objectContaining({ prompt: 'select_account' }),
       }),
     });
+  });
+
+  it('prevents duplicate sign-in while connecting and re-enables it after a provider failure', async () => {
+    consumeInvitationParameters();
+    const signIn = vi.mocked(supabase!.auth.signInWithOAuth);
+    signIn.mockClear();
+    let failSignIn: (error: Error) => void = () => { throw new Error('No sign-in request'); };
+    signIn.mockImplementationOnce(() => new Promise((_resolve, reject) => {
+      failSignIn = reject;
+    }));
+    const onSignInError = vi.fn();
+    render(<LoginView onSignInError={onSignInError} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /continue with google/i }));
+    const pending = screen.getByRole('button', { name: /connecting/i });
+    expect(pending).toBeDisabled();
+    fireEvent.click(pending);
+    expect(signIn).toHaveBeenCalledTimes(1);
+
+    await act(async () => { failSignIn(new Error('Synthetic Google connection failed')); });
+    expect(screen.getByText('Synthetic Google connection failed')).toBeVisible();
+    expect(onSignInError).toHaveBeenCalledExactlyOnceWith('Synthetic Google connection failed');
+
+    const retry = screen.getByRole('button', { name: /continue with google/i });
+    expect(retry).toBeEnabled();
+    await act(async () => { fireEvent.click(retry); });
+    expect(screen.queryByText('Synthetic Google connection failed')).not.toBeInTheDocument();
+    expect(signIn).toHaveBeenCalledTimes(2);
   });
 
   it('renders the invitation banner while clearing sensitive URL parameters', () => {
