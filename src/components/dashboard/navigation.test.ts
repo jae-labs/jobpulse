@@ -1,18 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { dashboardNavigation } from './navigation';
+import { describe, expect, it } from 'vitest';
+import { getNavLabel } from './navigation';
 
-describe('navigation', () => {
-  it('defines the core navigation tabs and valid paths', () => {
-    const ids = dashboardNavigation.map((n) => n.id);
-    expect(ids).toEqual(['overview', 'jobs', 'tax', 'privacy', 'profile', 'members']);
-
-    const paths = dashboardNavigation.map((n) => n.path);
-    expect(paths).toContain('/overview');
-    expect(paths).toContain('/opportunities');
-    expect(paths).not.toContain('/sources');
-    expect(paths).toContain('/tax-calculator');
-    expect(paths).toContain('/profile');
-    expect(paths).toContain('/privacy');
-    expect(paths).toContain('/members');
+describe('getNavLabel', () => {
+  it.each([
+    ['overview', 'nav.overview'],
+    ['jobs', 'nav.opportunities'],
+    ['tax', 'nav.taxCalculator'],
+    ['privacy', 'privacy.notice'],
+    ['profile', 'nav.profile'],
+    ['members', 'memberManagement.title'],
+  ] as const)('uses the translated label for %s', (tab, key) => {
+    expect(getNavLabel(label => `translated:${label}`, tab)).toBe(`translated:${key}`);
   });
 });
