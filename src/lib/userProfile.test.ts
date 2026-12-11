@@ -8,6 +8,7 @@ import {
   saveUserCV,
   saveUserCoverLetter,
   saveUserProfile,
+  resumeProfileMatching,
 } from './userProfile';
 import { supabase } from './supabase';
 import { DEFAULT_PROFILE } from './defaultProfile';
@@ -109,6 +110,53 @@ describe('profile scoring synchronization', () => {
       p_content_hash: 'a'.repeat(64), p_model_version: 'all-MiniLM-L6-v2:384:v1',
     }));
     expect(rpc).not.toHaveBeenCalledWith('rescore_user', expect.anything());
+  });
+
+  it('resumes matching from the persisted profile without editing the saved user record', async () => {
+    const owner = 'test-user-uuid';
+    const stored = { ...DEFAULT_PROFILE, headline: 'Synthetic Fleet Analyst', keywords: ['inventory'] };
+    const eq = vi.fn().mockReturnValue({ maybeSingle: async () => ({ data: stored, error: null }) });
+    const upsert = vi.fn();
+    vi.mocked(supabase!.from).mockReturnValue({
+      select: () => ({ eq }), upsert,
+    } as unknown as ReturnType<NonNullable<typeof supabase>['from']>);
+    const rpc = vi.fn().mockResolvedValueOnce({ data: { scoring_state: 'awaiting_embedding' }, error: null })
+      .mockResolvedValueOnce({ data: 1, error: null });
+    (supabase as unknown as { rpc: typeof rpc }).rpc = rpc;
+
+    await expect(resumeProfileMatching(owner)).resolves.toBeUndefined();
+
+    expect(eq.mock.calls).toEqual([['user_id', owner], ['user_id', owner]]);
+    expect(embedProfile).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      headline: 'Synthetic Fleet Analyst', keywords: ['inventory'],
+    }));
+    expect(rpc.mock.calls).toEqual([
+      ['get_profile_embedding_state'],
+      ['save_profile_embedding_guarded', expect.objectContaining({
+        p_expected_user_id: owner,
+        p_profile_snapshot: expect.objectContaining({ headline: 'Synthetic Fleet Analyst', keywords: ['inventory'] }),
+      })],
+    ]);
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
+  it('does not resume another session after the persisted profile lookup completes', async () => {
+    const switched = { user: { id: 'alternate-synthetic-session' } } as unknown as Session;
+    const eq = vi.fn().mockReturnValue({ maybeSingle: async () => {
+      vi.mocked(supabase!.auth.getSession).mockResolvedValue({ data: { session: switched }, error: null });
+      return { data: DEFAULT_PROFILE, error: null };
+    } });
+    vi.mocked(supabase!.from).mockReturnValue({
+      select: () => ({ eq }),
+    } as unknown as ReturnType<NonNullable<typeof supabase>['from']>);
+    const rpc = vi.fn();
+    (supabase as unknown as { rpc: typeof rpc }).rpc = rpc;
+
+    await expect(resumeProfileMatching('test-user-uuid')).rejects.toThrow('Active account changed');
+
+    expect(eq).toHaveBeenCalledExactlyOnceWith('user_id', 'test-user-uuid');
+    expect(embedProfile).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('rejects a vector save if the account switches during inference', async () => {
