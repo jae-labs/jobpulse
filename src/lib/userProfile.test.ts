@@ -320,6 +320,29 @@ describe('Document Streaming Signed URLs', () => {
       expect(supabase!.storage.from).not.toHaveBeenCalled();
     });
 
+    it('removes the storage object before deleting its owner-scoped metadata', async () => {
+      const storagePath = 'test-user-uuid/cv/example.pdf';
+      const remove = vi.fn().mockResolvedValue({ error: null });
+      const deleteId = vi.fn().mockResolvedValue({ error: null });
+      const deleteOwner = vi.fn().mockReturnValue({ eq: deleteId });
+      const deleteRecord = vi.fn().mockReturnValue({ eq: deleteOwner });
+      const maybeSingle = vi.fn().mockResolvedValue({ data: { storage_path: storagePath }, error: null });
+      const lookupId = vi.fn().mockReturnValue({ maybeSingle });
+      const lookupOwner = vi.fn().mockReturnValue({ eq: lookupId });
+      vi.mocked(supabase!.from).mockReturnValue({
+        select: vi.fn().mockReturnValue({ eq: lookupOwner }), delete: deleteRecord,
+      } as unknown as ReturnType<NonNullable<typeof supabase>['from']>);
+      vi.mocked(supabase!.storage.from).mockReturnValue({ remove } as unknown as ReturnType<NonNullable<typeof supabase>['storage']['from']>);
+
+      expect(await deleteUserCV(42)).toBe(true);
+      expect(lookupOwner).toHaveBeenCalledExactlyOnceWith('user_id', 'test-user-uuid');
+      expect(lookupId).toHaveBeenCalledExactlyOnceWith('id', 42);
+      expect(remove).toHaveBeenCalledExactlyOnceWith([storagePath]);
+      expect(remove).toHaveBeenCalledBefore(deleteRecord);
+      expect(deleteOwner).toHaveBeenCalledExactlyOnceWith('user_id', 'test-user-uuid');
+      expect(deleteId).toHaveBeenCalledExactlyOnceWith('id', 42);
+    });
+
     it('retains metadata if deleting the storage object fails', async () => {
       const deleteRecord = vi.fn();
       const lookup = {
@@ -344,6 +367,46 @@ describe('Document Streaming Signed URLs', () => {
   });
 
   describe('Shared document upload safety', () => {
+    it.each([
+      ['user_cvs', 'CVs', saveUserCV],
+      ['user_cover_letters', 'cover letters', saveUserCoverLetter],
+    ] as const)('does not reserve or upload into %s at the ten-document limit', async (table, label, save) => {
+      const file = new File(['%PDF-1.4 document'], 'example.pdf', { type: 'application/pdf' });
+      const insert = vi.fn();
+      const eq = vi.fn().mockResolvedValue({ count: 10, error: null });
+      vi.mocked(supabase!.from).mockReturnValue({
+        select: vi.fn().mockReturnValue({ eq }), insert,
+      } as unknown as ReturnType<NonNullable<typeof supabase>['from']>);
+
+      const result = await save(file);
+      expect(result.success).toBe(false);
+      expect(result.error).toContain(`Maximum limit of 10 ${label} reached`);
+      expect(supabase!.from).toHaveBeenCalledExactlyOnceWith(table);
+      expect(eq).toHaveBeenCalledExactlyOnceWith('user_id', 'test-user-uuid');
+      expect(insert).not.toHaveBeenCalled();
+      expect(supabase!.storage.from).not.toHaveBeenCalled();
+    });
+
+    it('permits a tenth document after reserving metadata, before uploading the file', async () => {
+      const file = new File(['%PDF-1.4 document'], 'example.pdf', { type: 'application/pdf' });
+      const eq = vi.fn().mockResolvedValue({ count: 9, error: null });
+      const insert = vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: { id: 42 }, error: null }) }),
+      });
+      const upload = vi.fn().mockResolvedValue({ error: null });
+      vi.mocked(supabase!.from).mockReturnValue({
+        select: vi.fn().mockReturnValue({ eq }), insert,
+      } as unknown as ReturnType<NonNullable<typeof supabase>['from']>);
+      vi.mocked(supabase!.storage.from).mockReturnValue({ upload } as unknown as ReturnType<NonNullable<typeof supabase>['storage']['from']>);
+
+      expect(await saveUserCV(file, 'Example document')).toEqual({ success: true });
+      expect(eq).toHaveBeenCalledBefore(insert);
+      expect(insert).toHaveBeenCalledBefore(upload);
+      const reservation = insert.mock.calls[0][0];
+      expect(reservation).toMatchObject({ user_id: 'test-user-uuid', file_name: file.name, description: 'Example document' });
+      expect(upload).toHaveBeenCalledExactlyOnceWith(reservation.storage_path, file, { contentType: 'application/pdf', upsert: false });
+    });
+
     it.each([
       ['user_cvs', saveUserCV],
       ['user_cover_letters', saveUserCoverLetter],
