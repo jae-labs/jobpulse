@@ -95,21 +95,23 @@ def test_concurrent_snapshots_respect_shared_storage_budget(tmp_path, monkeypatc
 
     from jobpulse_scraper import snapshots
 
-    monkeypatch.setattr(snapshots, "MAX_STORE_BYTES", 900)
+    budget = 900
+    monkeypatch.setattr(snapshots, "MAX_STORE_BYTES", budget)
     store = snapshots.SnapshotStore(tmp_path)
     target = SourceTarget("jsonld", "Synthetic", "https://example.invalid")
 
     def save(number):
         try:
             return store.save(target, FetchResponse(target.url, 200, bytes([number]) * 512))
-        except ValueError:
+        except snapshots.SnapshotBudgetExceeded:
             return None
 
     with ThreadPoolExecutor(max_workers=4) as workers:
         results = list(workers.map(save, range(4)))
     assert any(result is not None for result in results)
     assert any(result is None for result in results)
-    assert sum(path.stat().st_size for path in tmp_path.iterdir()) <= 1500
+    stored = [path for path in tmp_path.iterdir() if path.is_file() and path.name != ".lock"]
+    assert sum(path.stat().st_size for path in stored) <= budget
 
 
 def test_snapshot_retention_expires_old_public_responses(tmp_path):
