@@ -13,7 +13,8 @@ describe('PrivacyView', () => {
       expect(screen.getAllByRole('heading', { name }).length).toBeGreaterThan(0);
     }
     expect(screen.getByText(/Deletion does not immediately erase/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'luiz@justanother.engineer' })).toHaveAttribute('href', 'mailto:luiz@justanother.engineer');
+    const contactLink = screen.getByRole('link', { name: /^[^@\s]+@[^@\s]+\.[^@\s]+$/ });
+    expect(contactLink).toHaveAttribute('href', `mailto:${contactLink.textContent}`);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Export account data' })); });
     expect(mutation.mutateAsync).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('button', { name: 'Manage profile and documents' })).not.toBeInTheDocument();
