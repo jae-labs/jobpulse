@@ -24,7 +24,10 @@ try {
   const stagedPython = join(directory, 'models.py');
   writeFileSync(stagedTs, typescript);
   writeFileSync(stagedPython, normalizePythonModels(python));
-  command('uv', ['run', '--project', 'services/scraper', '--locked', 'ruff', 'format', '--config', 'services/scraper/pyproject.toml', stagedPython]);
+  command('uv', [
+    'run', '--project', 'services/scraper', '--locked', '--isolated', '--only-group', 'db-types',
+    'ruff', 'format', '--config', 'services/scraper/pyproject.toml', stagedPython,
+  ]);
   if (!readFileSync(stagedPython, 'utf8').includes('class PublicJobs(')) throw new Error('Formatted models are incomplete');
   renameSync(stagedTs, join(root, 'src/types/database.types.ts'));
   renameSync(stagedPython, join(root, 'services/scraper/src/jobpulse_scraper/database/models.py'));
