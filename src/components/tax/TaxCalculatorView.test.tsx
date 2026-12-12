@@ -95,6 +95,38 @@ describe('TaxCalculatorView', () => {
     expect(within(takeHomeRow()).getByText(euro.format(after.annualNetPay))).toBeInTheDocument();
   });
 
+  it('shows partner pension in the breakdown and chart only while filing jointly', () => {
+    render(<TaxCalculatorView />);
+    const filing = screen.getByRole('combobox');
+    const partnerKey = 'tax.partnerPensionContribution';
+    const pensionLabel = i18n.t('tax.pension');
+    const row = () => within(screen.getByRole('table')).getByText(pensionLabel, { exact: true }).closest('tr')!;
+
+    fireEvent.change(slider('tax.pensionContribution'), { target: { value: '800' } });
+    fireEvent.change(filing, { target: { value: 'marriedJoint' } });
+    fireEvent.change(slider('tax.partnerIncome'), { target: { value: '54000' } });
+    fireEvent.change(slider(partnerKey), { target: { value: '1200' } });
+
+    function expectDisplayedPension(annual: number) {
+      expect(within(row()).getByText(euro.format(-annual))).toBeInTheDocument();
+      expect(screen.getAllByText(euro.format(-annual), { exact: true })).toHaveLength(2);
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(pensionLabel, 'i') }));
+      expect(screen.getByText((text, element) =>
+        text === euro.format(annual) && element?.previousElementSibling?.textContent === pensionLabel)).toBeInTheDocument();
+    }
+
+    expectDisplayedPension(24_000);
+    for (const filingStatus of ['marriedSeparate', 'single']) {
+      fireEvent.change(filing, { target: { value: filingStatus } });
+      expect(screen.queryByRole('slider', { name: i18n.t(partnerKey) })).not.toBeInTheDocument();
+      expectDisplayedPension(9_600);
+    }
+
+    fireEvent.change(filing, { target: { value: 'marriedJoint' } });
+    expect(slider(partnerKey)).toHaveValue('1200');
+    expectDisplayedPension(24_000);
+  });
+
   it('locks contractor benefits to the permanent package and restores custom values when unlocked', () => {
     render(<TaxCalculatorView />);
     const health = screen.getByRole('slider', { name: i18n.t('tax.health') });
