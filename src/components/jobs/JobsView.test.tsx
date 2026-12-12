@@ -9,6 +9,10 @@ const linked = vi.hoisted(() => ({ data: null as Job | null,
   jobs: null as Job[] | null,
   useLocalJobs: false,
   loadError: false,
+  listLoading: false,
+  detailLoading: false,
+  detailError: false,
+  refetchDetail: vi.fn(),
   saveError: false,
   refetch: vi.fn(),
   save: vi.fn(),
@@ -17,7 +21,8 @@ const linked = vi.hoisted(() => ({ data: null as Job | null,
 vi.mock('./JobsMapView', () => ({ default: ({ onSelectLocation }: { onSelectLocation?: (location: string) => void }) => <section aria-label="Synthetic map view">{onSelectLocation ? <button onClick={() => onSelectLocation("Dublin")}>Synthetic Dublin dot</button> : null}</section> }));
 
 vi.mock('../../hooks/useQueries', () => ({
-  useJobByIdQuery: () => ({ data: linked.data, isLoading: false }),
+  useJobByIdQuery: () => ({ data: linked.data, isLoading: linked.detailLoading,
+    isError: linked.detailError, refetch: linked.refetchDetail }),
   useUpdateJobSavedMutation: () => ({ mutate: linked.save, isPending: false, isError: linked.saveError }),
   useUpdateJobStatusMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useJobsInfiniteQuery: () => ({
@@ -47,7 +52,7 @@ vi.mock('../../hooks/useQueries', () => ({
         },
       ],
     },
-    isLoading: false,
+    isLoading: linked.listLoading,
     isError: linked.loadError,
     error: null,
     isFetchingNextPage: false,
@@ -66,6 +71,10 @@ describe('JobsView Search Input', () => {
     linked.jobs = null;
     linked.useLocalJobs = false;
     linked.loadError = false;
+    linked.listLoading = false;
+    linked.detailLoading = false;
+    linked.detailError = false;
+    linked.refetchDetail.mockReset();
     linked.saveError = false;
     linked.refetch.mockReset();
     linked.save.mockReset();
@@ -124,6 +133,50 @@ describe('JobsView Search Input', () => {
     expect(screen.getByText('Network error')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(linked.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('distinguishes a loading linked opportunity from a failed lookup and retries only the detail', () => {
+    linked.detailLoading = true;
+    const view = renderJobsView(['/opportunities?job=99&status=applied']);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading...');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    linked.detailLoading = false;
+    linked.detailError = true;
+    view.rerender(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/opportunities?job=99&status=applied']}>
+          <JobsView onSelectJob={vi.fn()} userId="synthetic-owner" selectedJob={null} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load data.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(linked.refetchDetail).toHaveBeenCalledTimes(1);
+    expect(linked.refetch).not.toHaveBeenCalled();
+  });
+
+  it('does not present a loading catalog as an empty search result', () => {
+    linked.jobs = [];
+    linked.listLoading = true;
+    renderJobsView();
+
+    expect(screen.getByText('Loading opportunities...')).toBeInTheDocument();
+    expect(screen.queryByText('No Matching Opportunities Found')).not.toBeInTheDocument();
+  });
+
+  it('retains the active detailed filters when the compact controls are collapsed', () => {
+    renderJobsView(['/opportunities?sector=Synthetic+Sector&location=Synthetic+Town&salary=50k']);
+    const filters = screen.getByRole('button', { name: 'Filters' });
+    expect(filters).toHaveAttribute('aria-expanded', 'false');
+    expect(filters).toHaveTextContent('3');
+    fireEvent.click(filters);
+    expect(filters).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(filters);
+    expect(filters).toHaveAttribute('aria-expanded', 'false');
+    expect(filters).toHaveTextContent('3');
+    expect(screen.getByRole('combobox', { name: 'All Sectors' })).toHaveValue('Synthetic Sector');
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: 'Synthetic Town' }).selected).toBe(true);
   });
 
   it('clears selection when changing filters produces no opportunities', () => {
