@@ -132,7 +132,6 @@ uv run --locked pytest --cov=jobpulse_scraper --cov-branch --cov-report=term-mis
 
 The report is diagnostic and does not impose a numerical merge threshold; the tests must pass.
 
-
 CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;
 do not assume the workflow enforces branch protection. See [Release and recovery](RELEASE_AND_RECOVERY.md).
