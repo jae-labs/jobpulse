@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - "$EVENT_NAME" "$BASE_SHA" >> "$GITHUB_OUTPUT" <<'PY'
-          import re, subprocess, sys
+          import os, re, subprocess, sys
           event_name, base_sha = sys.argv[1], sys.argv[2]
 
           if event_name != "pull_request" or not re.fullmatch(r"[0-9a-f]{40}", base_sha):
@@ -48,9 +48,10 @@ jobs:
                   print(f"{k}=true")
               sys.exit(0)
 
-          files = [f for f in subprocess.check_output(
-              ["git", "diff", "--name-only", f"{base_sha}...HEAD"], text=True
-          ).splitlines() if f]
+          # Keep literal paths and classify both the old and new sides of a rename.
+          files = [os.fsdecode(path) for path in subprocess.check_output(
+              ["git", "diff", "--name-only", "-z", "--no-renames", f"{base_sha}...HEAD"]
+          ).split(b"\0") if path]
 
           if not files or ".github/workflows/ci.yml" in files:
               for k in ("frontend", "docs", "scraper", "tenant", "migrations"):
@@ -61,7 +62,7 @@ jobs:
               r"^(src/|packages/|shared/|public/|scripts/|index\.html$|package\.json$|"
               r"pnpm-.*\.yaml$|tsconfig.*\.json$|vite\.config\.ts$|\.oxlintrc\.json$|\.nvmrc$)"
           )
-          docs_re = re.compile(r"^(?:(?:README|AGENTS)\.md|(?:docs|packages/ui|services/scraper)/.*\.md)$")
+          docs_re = re.compile(r"^(?:(?:README|AGENTS)\.md|(?:docs|packages/ui|services/scraper)/[\s\S]*\.md)\Z")
           scraper_re = re.compile(r"^(services/scraper/|shared/|Makefile$)")
           tenant_re = re.compile(
               r"^(supabase/|src/|packages/|shared/|services/scraper/|scripts/|package\.json$|pnpm-lock\.yaml$)"
