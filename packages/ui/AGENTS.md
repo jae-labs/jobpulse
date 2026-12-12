@@ -35,7 +35,9 @@ tokens. The repository [AGENTS.md](../../AGENTS.md) and its required verificatio
 - For charts or tooltips, show data and useful context without repeated “Click to view” instructions.
   Preserve the target's pointer, focus, accessible name, and keyboard behavior when removing hint text.
 
-## Stories and regression evidence
+## Testing
+
+### Stories and regression evidence
 
 - Keep Vitest and its browser, coverage, and UI packages on matching major versions across application,
   UI unit, and UI browser tests; use Storybook addons that support the installed Vitest major.
@@ -51,14 +53,14 @@ tokens. The repository [AGENTS.md](../../AGENTS.md) and its required verificatio
 - Keep the standalone catalog product-neutral and current. Do not add historical narratives, author names,
   dates, previous PRs/commits or approval anecdotes to docs, stories or explanatory comments.
 
-## After editing
+### After editing
 
-Follow the repository [required verification contract](../../AGENTS.md#required-verification), including
+Follow the repository [required verification contract](../../AGENTS.md#testing), including
 its UI-specific gates. Run its commands from the repository root.
 Story tests enforce interaction assertions, blocking axe checks and independent UI coverage thresholds.
 Visual tests use the pinned Linux rendering environment; build Storybook first and ensure Docker is available.
 
-Update canonical visual fixtures only for an intentional change with `npm run test:ui:visual:update`.
+Update canonical visual fixtures only for an intentional change with `pnpm run test:ui:visual:update`.
 Inspect every changed PNG before retaining it. Keep browser versions and the pinned image synchronized.
 Report checks that could not run and manual accessibility review still needed. Do not claim full accessibility
 conformance or hosted production readiness from a green catalog.
