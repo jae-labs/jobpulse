@@ -22,9 +22,20 @@ const job: Job = {
   last_seen_at: '2026-01-01',
 };
 
+const jobs: Job[] = [
+  job,
+  {
+    ...job,
+    id: 2,
+    title: 'Second fixture vacancy',
+    relevance: 79,
+    url: 'https://example.invalid/job-2',
+  },
+];
+
 export function OpportunityRoute() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
-  return <JobsView jobs={[job]} selectedJob={selectedJob} onSelectJob={setSelectedJob} />;
+  return <JobsView jobs={jobs} selectedJob={selectedJob} onSelectJob={setSelectedJob} />;
 }
 
 createRoot(document.getElementById('root')!).render(
