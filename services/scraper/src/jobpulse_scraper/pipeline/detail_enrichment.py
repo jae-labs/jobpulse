@@ -36,9 +36,14 @@ def enrich_job(job: dict[str, Any]) -> dict[str, Any]:
                     job["_verified_short_detail"] = True
                 if spec.get("salary_text") and not job.get("salary_text"):
                     job["salary_text"] = spec["salary_text"]
-                if spec.get("location") and job.get("location") in ("Ireland", "Not specified", ""):
+                if spec.get("location") and job.get("location") in (None, "Ireland", "Not specified", ""):
                     job["location"] = spec["location"]
-                if spec.get("employment_type") and job.get("employment_type") in ("See job post", "Not specified", ""):
+                if spec.get("employment_type") and job.get("employment_type") in (
+                    None,
+                    "See job post",
+                    "Not specified",
+                    "",
+                ):
                     job["employment_type"] = spec["employment_type"]
             elif job.get("description_is_snippet"):
                 job["description"] = ""
