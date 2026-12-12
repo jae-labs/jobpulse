@@ -99,6 +99,36 @@ describe('profile autosave across routes', () => {
     });
   });
 
+  it.each(['rejects', 'reports failure'])('retains the unsaved draft across navigation when a save %s', async (failure) => {
+    const { router, persisted } = setup();
+    const firstName = await screen.findByRole('textbox', { name: 'First Name' });
+    vi.useFakeTimers();
+    scenario.save.mockImplementationOnce(async () => {
+      if (failure === 'rejects') throw new Error('Synthetic save failure');
+      return { success: false };
+    });
+
+    fireEvent.change(firstName, { target: { value: 'Unsent A' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(screen.getByText('Failed to auto-save your profile.')).toBeVisible();
+    expect(persisted.get(ownerA)?.first_name).toBe('Initial A');
+
+    await act(async () => { await router.navigate('/overview'); });
+    await act(async () => { await router.navigate('/profile'); });
+    expect(screen.getByRole('textbox', { name: 'First Name' })).toHaveValue('Unsent A');
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(scenario.save).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByDisplayValue('Original A'), { target: { value: 'Retried role A' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(scenario.save).toHaveBeenCalledTimes(2);
+    expect(persisted.get(ownerA)).toMatchObject({
+      first_name: 'Unsent A',
+      current_role: 'Retried role A',
+    });
+  });
+
   it('never sends a buffered draft after switching to another account', async () => {
     const { tree, rerender, role, persisted, finishFirst } = await startPendingSave();
     fireEvent.change(role, { target: { value: 'Unsent role A' } });

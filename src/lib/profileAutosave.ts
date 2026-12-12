@@ -12,16 +12,13 @@ export function createProfileAutosave() {
     stage(snapshot: Profile) {
       if (active) draft = snapshot;
     },
-    enqueue(snapshot: Profile, save: (snapshot: Profile) => Promise<void>) {
+    enqueue(snapshot: Profile, save: (snapshot: Profile) => Promise<boolean>) {
       if (!active) return Promise.resolve();
       const scheduledGeneration = generation;
       const task = tail.then(async () => {
         if (!active || generation !== scheduledGeneration) return;
-        try {
-          await save(snapshot);
-        } finally {
-          if (generation === scheduledGeneration && draft === snapshot) draft = null;
-        }
+        const saved = await save(snapshot);
+        if (saved && generation === scheduledGeneration && draft === snapshot) draft = null;
       });
       // A failed save must not block later snapshots.
       tail = task.catch(() => undefined);

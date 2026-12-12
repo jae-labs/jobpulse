@@ -80,7 +80,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       } catch {
         setSaveStatus('error');
         setErrorMessage(t('profile.autoSaveError'));
-        return;
+        return false;
       }
 
       if (result.success) {
@@ -92,6 +92,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         setSaveStatus('error');
         setErrorMessage(t('profile.autoSaveError'));
       }
+      return result.success;
     },
     [onSaveProfile, t]
   );
