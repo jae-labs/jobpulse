@@ -16,8 +16,7 @@
   Keep technical identifiers, operational commands, and domain data accurate.
 - Express regression guidance as behavior contracts linked to executable tests, without incident
   narratives or finding IDs. Preserve negative security tests and database invariants.
-- All code changes must go through a pull request with passing CI checks; merge only after CI passes.
-  Run required local checks before opening or updating a PR.
+- Run required local checks before opening or updating a PR.
 - Update affected docs and CI workflows in the same change when needed.
 - Never edit applied database migrations, bypass checks, expose secrets, or reset developer data.
   Hosted schema and configuration changes remain separate from publishing source.
