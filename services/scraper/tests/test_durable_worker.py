@@ -184,6 +184,45 @@ def test_long_task_reports_activity_while_renewing_lease(task, monkeypatch):
     queue.renew.assert_called_with(task, 120)
 
 
+@pytest.mark.parametrize("renewal", [False, httpx.ReadTimeout("synthetic private renewal failure")])
+def test_failed_heartbeat_never_finishes_or_records_stale_lease(task, monkeypatch, capsys, renewal):
+    import jobpulse_scraper.runtime.queue as runtime
+
+    heartbeat_finished = threading.Event()
+
+    class ObservedHeartbeat(threading.Thread):
+        def run(self):
+            try:
+                super().run()
+            finally:
+                heartbeat_finished.set()
+
+    queue = MagicMock(spec=CrawlQueue)
+    queue.claim.side_effect = [task, None]
+    queue.finish.return_value = True
+    if isinstance(renewal, Exception):
+        queue.renew.side_effect = renewal
+    else:
+        queue.renew.return_value = renewal
+
+    monkeypatch.setattr(runtime.threading, "Thread", ObservedHeartbeat)
+    monkeypatch.setattr(runtime, "PROGRESS_INTERVAL_SECONDS", 0.01)
+
+    def execute(_):
+        assert heartbeat_finished.wait(2), "Heartbeat must finish before the task returns"
+        return {"status": "complete", "persisted": 1}
+
+    assert run_worker(queue, execute=execute) == {"complete": 0, "incomplete": 0, "lease_lost": 1}
+    queue.renew.assert_called_once_with(task, 120)
+    queue.finish.assert_not_called()
+    queue.record_outcome.assert_not_called()
+    assert active_lease.get() is None
+    output = capsys.readouterr().err
+    events = [json.loads(line)["crawl_event"] for line in output.splitlines()]
+    assert "lease_lost" in events and "task_finished" not in events
+    assert "synthetic private renewal failure" not in output
+
+
 def test_progress_omits_source_urls_tokens_and_job_payloads(task, capsys):
     from jobpulse_scraper.runtime.queue import report_progress
 
