@@ -179,6 +179,28 @@ describe('OverviewView', () => {
     expect(widget).toHaveTextContent('—');
   });
 
+  it('distinguishes metrics not yet available from real zero counts after loading', async () => {
+    const onNavigateToJobs = vi.fn();
+    const view = render(<OverviewView onNavigateToJobs={onNavigateToJobs} />);
+    await screen.findByText('Companies');
+
+    const widgetIds = ['tracked-opportunities', 'companies', 'high-fit-opportunities', 'saved-jobs', 'pipeline-progress'];
+    const metric = (id: string) => view.container.querySelector(`[data-widget-id="${id}"]`);
+    for (const id of widgetIds) {
+      expect(metric(id)).toHaveTextContent('—');
+    }
+    expect(await screen.findByRole('heading', { name: 'Workforce vs Opportunities (Ireland)' })).toBeInTheDocument();
+
+    view.rerender(<OverviewView
+      overviewMetrics={{ ...mockMetrics, total: 0, companies: 0, high_fit: 0, counts: {} }}
+      onNavigateToJobs={onNavigateToJobs}
+    />);
+    for (const id of widgetIds) {
+      expect(metric(id)).toHaveTextContent('0');
+      expect(metric(id)).not.toHaveTextContent('—');
+    }
+  });
+
   it('keeps historical charts without the six removed reference cards', async () => {
     render(<OverviewView overviewMetrics={mockMetrics} onNavigateToJobs={vi.fn()} />);
     expect(await screen.findByRole('heading', { name: 'Workforce vs Opportunities (Ireland)' })).toBeInTheDocument();
