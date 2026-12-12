@@ -87,6 +87,9 @@ export const TagChipInput: React.FC<TagChipInputProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // WebKit can deliver the IME keydown after compositionend.
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
+
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
       handleAdd();
