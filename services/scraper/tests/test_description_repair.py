@@ -719,3 +719,63 @@ def test_official_booklet_selection_rejects_privacy_related_roles_and_foreign_or
         == "https://www.housingagency.ie/engineer.pdf"
     )
     assert find_job_booklet(page, "Engineer", "https://example.invalid/careers/engineer") is None
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "winner"),
+    [
+        ("stub", "verified", "verified"),
+        ("verified", "stub", "verified"),
+        ("full", "verified", "full"),
+        ("verified", "full", "full"),
+        ("verified", "other_verified", "other_verified"),
+    ],
+)
+def test_duplicate_batch_keeps_best_published_body_and_latest_metadata(
+    monkeypatch, first: str, second: str, winner: str
+) -> None:
+    client = MagicMock()
+    client.table.return_value.select.return_value.in_.return_value.execute.return_value = SimpleNamespace(data=[])
+    client.table.return_value.upsert.return_value.execute.return_value = SimpleNamespace(data=[])
+    monkeypatch.setattr(repository, "get_supabase", lambda: client)
+    monkeypatch.setattr(
+        repository, "get_employer_lookup_service", lambda: SimpleNamespace(resolve_employer=lambda *_, **__: None)
+    )
+    job = {
+        "title": "Engineer",
+        "company": "Synthetic employer",
+        "source": "Synthetic listing",
+        "url": "https://example.invalid/job",
+        "location": "Dublin, Ireland",
+    }
+    descriptions = {
+        "verified": "Maintain the employer's planning software and review changes with the product team.",
+        "other_verified": "Maintain the employer's scheduling software and test changes with the planning team.",
+        "full": (
+            "Design internal scheduling software with the operations team and document maintenance procedures. "
+            "Review requirements with stakeholders, evaluate changes, and help colleagues test the software."
+        ),
+    }
+    assert not has_description_body(descriptions["verified"])
+    assert has_description_body(descriptions["verified"], minimum_chars=1)
+    assert has_description_body(descriptions["full"])
+
+    def observation(kind: str) -> dict[str, str | bool]:
+        if kind == "stub":
+            return {**job, "description": "Open the notice for details.", "description_is_snippet": True}
+        return {
+            **job,
+            "description": descriptions[kind],
+            "_verified_short_detail": kind in {"verified", "other_verified"},
+        }
+
+    latest_salary = "€70,000"
+    repository.save_jobs_batch(
+        [{**observation(first), "salary_text": "€60,000"}, {**observation(second), "salary_text": latest_salary}],
+        enrich=False,
+    )
+
+    (payload,) = client.table.return_value.upsert.call_args.args[0]
+    assert payload["description"] == descriptions[winner]
+    assert payload["salary_text"] == latest_salary
+    assert "_verified_short_detail" not in payload
