@@ -1,18 +1,25 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { JobDetailInspector } from './JobDetailInspector';
 import type { Job } from '../../types/job';
 
 const queryState = vi.hoisted(() => ({
   loading: false,
+  error: false,
+  refetch: vi.fn(),
   data: null as Job | null,
 }));
-afterEach(() => { queryState.loading = false; queryState.data = null; });
+afterEach(() => {
+  queryState.loading = false;
+  queryState.error = false;
+  queryState.data = null;
+  queryState.refetch.mockReset();
+});
 
 vi.mock('../../hooks/useQueries', () => ({
   useUpdateJobSavedMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useUpdateJobStatusMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
-  useJobByIdQuery: () => ({ data: queryState.data, isLoading: queryState.loading, isError: false, refetch: vi.fn() }),
+  useJobByIdQuery: () => ({ data: queryState.data, isLoading: queryState.loading, isError: queryState.error, refetch: queryState.refetch }),
 }));
 
 const job: Job = {
@@ -47,6 +54,32 @@ describe('JobDetailInspector', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByText('The newly loaded specification.')).toBeInTheDocument();
   });
+  it('retries a failed description request from the selected opportunity', () => {
+    queryState.error = true;
+    const selected = { ...job, description: undefined };
+    const props = { onUpdateStatus: vi.fn().mockResolvedValue(undefined) };
+    const { rerender } = render(<JobDetailInspector job={selected} {...props} />);
+
+    const error = screen.getByRole('alert');
+    expect(error).toHaveTextContent('The job details could not be loaded.');
+    fireEvent.click(within(error).getByRole('button'));
+    expect(queryState.refetch).toHaveBeenCalledTimes(1);
+
+    queryState.error = false;
+    queryState.data = { ...job, description: 'Prepare documentation for the example archive.' };
+    rerender(<JobDetailInspector job={{ ...selected }} {...props} />);
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('Prepare documentation for the example archive.')).toBeInTheDocument();
+  });
+
+  it('distinguishes a missing description from a failed request', () => {
+    render(<JobDetailInspector job={{ ...job, description: undefined }} onUpdateStatus={vi.fn()} />);
+    expect(screen.getByText('No full description text was captured for this opportunity.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(queryState.refetch).not.toHaveBeenCalled();
+  });
+
   it('keeps status button geometry stable when the selected opportunity changes', () => {
     const onUpdateStatus = vi.fn().mockResolvedValue(undefined);
     const { rerender } = render(
