@@ -16,6 +16,13 @@ from jobpulse_scraper.engine.text_cleaner import (
         (" Senior Archivist Candidate Information Booklet ", "/jobs/archive-2026.pdf", "Senior Archivist"),
         ("Download", "/jobs/Junior%20Archivist_Candidate_Information_Booklet_May_2026.PDF", "Junior Archivist"),
         ("", "/jobs/HR.pdf", "HR.pdf"),
+        ("Download", "/jobs/Community_Archivist.PDF?download=1", "Community Archivist"),
+        ("PDF", "/jobs/Records_Assistant.pdf#page=2", "Records Assistant"),
+        ("View", "/jobs/Archive_Lead.pdf?label=/reports/weekly#page=1", "Archive Lead"),
+        ("Download", "/jobs/C%23_Developer.pdf?download=1", "C# Developer"),
+        ("View", "/jobs/Who%3F_Editor.pdf#page=1", "Who? Editor"),
+        ("PDF", "https://example.invalid/j/Filing_Clerk.pdf?download=1#page=2", "Filing Clerk"),
+        ("Senior Archivist", "/jobs/old_filename.pdf?download=1#page=2", "Senior Archivist"),
     ],
 )
 def test_pdf_title_prefers_role_label_and_uses_filename_for_generic_anchors(
