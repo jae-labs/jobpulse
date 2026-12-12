@@ -209,6 +209,64 @@ describe('MemberManagementView', () => {
     );
   });
 
+  it('lets the user correct an incomplete address before creating an invitation', async () => {
+    mockMutateAsync.mockResolvedValueOnce({ success: true, invite_code: 'synthetic-invite' });
+    render(<MemberManagementView currentUserId="synthetic-directory-owner" />);
+
+    const email = screen.getByRole('textbox', { name: 'Email address' });
+    const invite = screen.getByRole('button', { name: 'Invite' });
+    fireEvent.change(email, { target: { value: 'sample@example' } });
+    fireEvent.click(invite);
+    expect(screen.getByText('Please enter a valid email address.')).toBeVisible();
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+
+    fireEvent.change(email, { target: { value: 'Sample@EXAMPLE.COM' } });
+    fireEvent.click(invite);
+    const link = await screen.findByDisplayValue(/invite=synthetic-invite/);
+    expect(mockMutateAsync).toHaveBeenCalledExactlyOnceWith({ email: 'sample@example.com' });
+    expect(screen.queryByText('Please enter a valid email address.')).not.toBeInTheDocument();
+    expect(link).toHaveValue(new URL('/?invite=synthetic-invite&email=sample%40example.com', window.location.origin).href);
+  });
+
+  it('copies the generated link using the fallback when the clipboard API denies access', async () => {
+    mockMutateAsync.mockResolvedValueOnce({ success: true, invite_code: 'synthetic-fallback' });
+    vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('Clipboard unavailable'));
+    render(<MemberManagementView currentUserId="synthetic-directory-owner" />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email address' }), {
+      target: { value: 'example@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Invite' }));
+    const link = await screen.findByDisplayValue<HTMLInputElement>(/invite=synthetic-fallback/);
+    fireEvent.click(link);
+    expect(link.selectionStart).toBe(0);
+    expect(link.selectionEnd).toBe(link.value.length);
+    const copyButton = screen.getByRole('button', { name: 'Copy' });
+    const original = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    let copiedText = '';
+    const copy = vi.fn(() => {
+      const field = document.body.querySelector('textarea');
+      copiedText = field?.value.slice(field.selectionStart, field.selectionEnd) ?? '';
+      return true;
+    });
+    Object.defineProperty(document, 'execCommand', { configurable: true, value: copy });
+    vi.useFakeTimers();
+
+    try {
+      await act(async () => fireEvent.click(copyButton));
+      expect(copy).toHaveBeenCalledExactlyOnceWith('copy');
+      expect(copiedText).toBe(link.value);
+      expect(document.body.querySelector('textarea')).not.toBeInTheDocument();
+      expect(copyButton).toHaveAttribute('title', 'Copied!');
+
+      act(() => vi.advanceTimersByTime(2500));
+      expect(copyButton).toHaveAttribute('title', 'Copy');
+    } finally {
+      vi.useRealTimers();
+      if (original) Object.defineProperty(document, 'execCommand', original);
+      else Reflect.deleteProperty(document, 'execCommand');
+    }
+  });
+
   it('invokes revoke mutation when clicking delete button', async () => {
     mockRevokeMutateAsync.mockResolvedValueOnce({ success: true });
 
