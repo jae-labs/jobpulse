@@ -174,8 +174,10 @@ const OverviewViewComponent: React.FC<OverviewViewProps> = ({
   };
 
   const counts = overviewMetrics?.counts ?? {};
-  const highMatchCount = overviewMetrics?.high_fit ?? 0;
-  const totalOpportunitiesCount = overviewMetrics?.total ?? 0;
+  const highMatchCount = overviewMetrics?.high_fit ?? '—';
+  const totalOpportunitiesCount = overviewMetrics?.total ?? '—';
+  const activePipelineCount = overviewMetrics ? (counts.applied ?? 0) + (counts.interviewing ?? 0) : '—';
+  const savedCount = overviewMetrics ? counts.saved ?? 0 : '—';
 
   const handleNavigateTracked = useCallback(() => {
     onNavigateToJobs({ status: 'all', sector: 'all', minMatch: 0 });
@@ -251,7 +253,7 @@ const OverviewViewComponent: React.FC<OverviewViewProps> = ({
 
             <StatCard
               title={t('overview.inActivePipeline')}
-              value={(counts.applied || 0) + (counts.interviewing || 0)}
+              value={activePipelineCount}
               icon={Send}
               onClick={handleNavigatePipeline}
             />
@@ -261,7 +263,7 @@ const OverviewViewComponent: React.FC<OverviewViewProps> = ({
       case 'saved-jobs':
         return (
 
-            <StatCard title={t('status.saved')} value={counts.saved || 0} icon={Star} onClick={() => handleSelectStatus('saved')} />
+            <StatCard title={t('status.saved')} value={savedCount} icon={Star} onClick={() => handleSelectStatus('saved')} />
 
         );
 
