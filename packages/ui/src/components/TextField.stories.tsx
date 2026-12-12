@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent, within } from 'storybook/test';
 import { Field } from './Field';
 import { TextField } from './TextField';
 
@@ -30,3 +31,15 @@ export const HelperText: Story = {
 };
 
 export const ReadOnly: Story = { args: { readOnly: true, defaultValue: 'Read-only content' } };
+
+export const WithAdornment: Story = {
+  args: { 'aria-label': 'Project code', placeholder: 'Enter code', startAdornment: '#' },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Project code' });
+    await expect(canvas.getByText('#')).toHaveAttribute('aria-hidden', 'true');
+    await userEvent.type(input, 'LAB-24');
+    await expect(input).toHaveValue('LAB-24');
+    await expect(input).toHaveAccessibleName('Project code');
+  },
+};
