@@ -4,6 +4,7 @@ import asyncio
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import AsyncMock, MagicMock
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -30,7 +31,7 @@ def test_navigation_is_single_domcontentloaded_attempt(monkeypatch):
 
 
 @pytest.mark.parametrize("asset_count,exhausted", [(12, False), (140, True)])
-def test_real_browser_renders_paced_assets_and_bounds_remote_requests(monkeypatch, tmp_path, asset_count, exhausted):
+def test_real_browser_renders_paced_assets_and_bounds_fixture_requests(monkeypatch, tmp_path, asset_count, exhausted):
     received = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -40,18 +41,24 @@ def test_real_browser_renders_paced_assets_and_bounds_remote_requests(monkeypatc
                 body = (
                     "<html><body>"
                     + "".join(f'<script src="/asset/{i}.js"></script>' for i in range(asset_count))
-                    + '<script src="https://www.google-analytics.com/synthetic.js"></script>'
-                    + '<iframe src="https://player.vimeo.com/video/synthetic"></iframe>'
+                    + '<img src="/decorative.svg" alt="">'
                     + '<script>fetch("/api/jobs").then(r=>r.json()).then(j=>document.body.dataset.job=j.title)</script>'
                     + "</body></html>"
                 ).encode()
                 content_type = "text/html"
             elif self.path.startswith("/asset/"):
                 body, content_type = b"window.syntheticAssetLoaded=true;", "application/javascript"
-            else:
+            elif self.path == "/decorative.svg":
+                body, content_type = b'<svg xmlns="http://www.w3.org/2000/svg"/>', "image/svg+xml"
+            elif self.path == "/api/jobs":
                 body, content_type = b'{"title":"Synthetic Engineer"}', "application/json"
+            else:
+                self.send_error(404)
+                return
             self.send_response(200)
             self.send_header("Content-Type", content_type)
+            # Guard fixture subresources even if the application stops blocking them.
+            self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -67,9 +74,17 @@ def test_real_browser_renders_paced_assets_and_bounds_remote_requests(monkeypatc
     )
     url = f"http://127.0.0.1:{server.server_port}/"
 
+    requested_hosts = set()
+
     async def action(page):
-        await page.goto(url, wait_until="domcontentloaded", timeout=10000)
-        if not exhausted:
+        page.on("request", lambda request: requested_hosts.add(urlsplit(request.url).hostname))
+        if exhausted:
+            await page.goto(url, wait_until="domcontentloaded", timeout=10000)
+        else:
+            async with page.expect_event(
+                "requestfailed", predicate=lambda request: request.url == f"{url}decorative.svg"
+            ):
+                await page.goto(url, wait_until="domcontentloaded", timeout=10000)
             await page.wait_for_function('document.body.dataset.job === "Synthetic Engineer"', timeout=5000)
         return await page.content()
 
@@ -83,8 +98,12 @@ def test_real_browser_renders_paced_assets_and_bounds_remote_requests(monkeypatc
             assert "Synthetic Engineer" in browser.with_browser(action)
             assert received.count("/") == 1 and "/api/jobs" in received
             assert len(received) == asset_count + 2
+            assert "/decorative.svg" not in received
             summary = RequestLedger((tmp_path / "cooldowns.json").with_suffix(".sqlite3")).summary()
-            assert all(row["source"] == "synthetic-browser" for row in summary)
+            assert [
+                (row["source"], row["host"], row["responses"], row["accepted"], row["denied"]) for row in summary
+            ] == [("synthetic-browser", urlsplit(url).netloc, asset_count + 2, asset_count + 2, 0)]
+        assert requested_hosts == {"127.0.0.1"}
     finally:
         source_key.reset(token)
         server.shutdown()
