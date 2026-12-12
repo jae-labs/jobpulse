@@ -468,6 +468,37 @@ describe('ProfileView', () => {
     });
   });
 
+  it('saves commuting locations edited entirely with the keyboard', async () => {
+    vi.useFakeTimers();
+    const onSaveProfile = vi.fn().mockResolvedValue({ success: true });
+    renderProfileView({
+      onSaveProfile,
+      profile: { ...mockProfile, target_locations: ['Galway'] },
+    });
+    const input = screen.getByRole('textbox', { name: 'Target Commuting Locations & Corridors' });
+
+    fireEvent.change(input, { target: { value: '  Limerick  ' } });
+    fireEvent.keyDown(input, { key: ',' });
+    expect(screen.getByRole('button', { name: 'Remove Limerick' })).toBeVisible();
+
+    fireEvent.change(input, { target: { value: 'Cor' } });
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(screen.getByRole('button', { name: 'Remove Limerick' })).toBeVisible();
+
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.keyDown(input, { key: 'Backspace' });
+    expect(screen.queryByRole('button', { name: 'Remove Limerick' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Galway' })).toBeVisible();
+
+    fireEvent.change(input, { target: { value: 'Cork' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(onSaveProfile).toHaveBeenCalledTimes(1);
+    expect(onSaveProfile.mock.lastCall?.[0].target_locations).toEqual(['Galway', 'Cork']);
+  });
+
   it('keeps scoring weights at the end of Profile', () => {
     renderProfileView();
     const exclusion = screen.getByRole('heading', { name: 'Mismatch / Exclusion Rules' });
