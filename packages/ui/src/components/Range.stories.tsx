@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
 import { Range } from './Range';
 
 const meta = {
@@ -28,3 +28,15 @@ export const Keyboard: Story = { args: { defaultValue: 50, step: 5 }, play: asyn
   await expect(slider).toHaveFocus();
   await expect(slider).toHaveAttribute('step', '5');
 } };
+
+export const ReportsInputChange: Story = {
+  args: { defaultValue: 25, step: 5, onChange: fn() },
+  play: async ({ args, canvasElement }) => {
+    const slider = within(canvasElement).getByRole('slider');
+    // Exercise the React change handler; native arrow movement is checked separately in Playwright.
+    await fireEvent.input(slider, { target: { value: '75' } });
+    await expect(args.onChange).toHaveBeenCalledTimes(1);
+    await expect(slider).toHaveValue('75');
+    await expect(slider).toHaveStyle('--ds-range-progress: 75%');
+  },
+};

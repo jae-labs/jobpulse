@@ -24,3 +24,64 @@ export const Keyboard: Story = { play: async ({ canvasElement }) => {
   await expect(body.queryByRole('tooltip')).not.toBeInTheDocument();
 } };
 export const LongHint: Story = { args: { label: 'Inspect the complete details and supporting information for the selected item.' } };
+
+export const PointerTransfer: Story = {
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole('button', { name: 'Details' });
+    const body = within(canvasElement.ownerDocument.body);
+
+    await userEvent.hover(button);
+    const hint = await body.findByRole('tooltip');
+    await waitFor(() => expect(hint).toBeVisible());
+    await expect(hint).toHaveTextContent('Open details');
+    await expect(button).toHaveAttribute('aria-describedby', hint.id);
+
+    await userEvent.unhover(button);
+    await userEvent.hover(hint);
+    await expect(hint).toBeVisible();
+
+    await userEvent.unhover(hint);
+    await waitFor(() => expect(body.queryByRole('tooltip')).not.toBeInTheDocument());
+    await expect(button).not.toHaveAttribute('aria-describedby');
+  },
+};
+
+export const EscapeDismissal: Story = {
+  render: (args) => (
+    <div data-testid="containing-overlay">
+      <Tooltip {...args} />
+      <Button variant="secondary">Next action</Button>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const container = canvas.getByTestId('containing-overlay');
+    const trigger = canvas.getByRole('button', { name: 'Details' });
+    const receivedKeys: string[] = [];
+    const keydown = (event: KeyboardEvent) => { if (event.key === 'Escape') receivedKeys.push(event.key); };
+    container.addEventListener('keydown', keydown);
+    try {
+      await userEvent.tab();
+      await expect(trigger).toHaveFocus();
+      await waitFor(() => expect(body.getByRole('tooltip')).toBeVisible());
+
+      await userEvent.tab();
+      await expect(canvas.getByRole('button', { name: 'Next action' })).toHaveFocus();
+      await expect(body.queryByRole('tooltip')).not.toBeInTheDocument();
+      await userEvent.tab({ shift: true });
+      await expect(trigger).toHaveFocus();
+      await waitFor(() => expect(body.getByRole('tooltip')).toBeVisible());
+
+      await userEvent.keyboard('{Escape}');
+      await expect(body.queryByRole('tooltip')).not.toBeInTheDocument();
+      await expect(trigger).toHaveFocus();
+      await expect(receivedKeys).not.toContain('Escape');
+
+      await userEvent.keyboard('{Escape}');
+      await expect(receivedKeys).toEqual(['Escape']);
+    } finally {
+      container.removeEventListener('keydown', keydown);
+    }
+  },
+};

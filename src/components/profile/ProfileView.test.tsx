@@ -264,6 +264,46 @@ describe('ProfileView', () => {
     expect(screen.getByText(i18n.t('profile.autoSaveError'))).toBeInTheDocument();
   });
 
+  it('accepts a refreshed profile when idle but preserves edits while a save is pending', async () => {
+    vi.useFakeTimers();
+    const save = vi.fn().mockResolvedValue({ success: true });
+    const withProfile = (profile: Profile) => (
+      <QueryClientProvider client={queryClient}>
+        <ProfileView profile={profile} onSaveProfile={save} />
+      </QueryClientProvider>
+    );
+    const view = render(withProfile(mockProfile));
+    view.rerender(withProfile({ ...mockProfile, current_role: 'Example Researcher' }));
+    const roleInput = screen.getByDisplayValue('Example Researcher');
+    fireEvent.change(roleInput, { target: { value: 'Example Research Lead' } });
+
+    view.rerender(withProfile({ ...mockProfile, current_role: 'Example Research Associate' }));
+    expect(roleInput).toHaveValue('Example Research Lead');
+    expect(save).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ current_role: 'Example Research Lead' }));
+  });
+
+  it('continues saving after a rejected request without overwriting a newer edit', async () => {
+    vi.useFakeTimers();
+    let rejectFirst!: (reason: Error) => void;
+    const first = new Promise<{ success: boolean }>((_resolve, reject) => { rejectFirst = reject; });
+    const handleSave = vi.fn().mockReturnValueOnce(first).mockResolvedValueOnce({ success: true });
+    renderProfileView({ onSaveProfile: handleSave });
+
+    const roleInput = screen.getByDisplayValue('Lead Cloud Architect');
+    fireEvent.change(roleInput, { target: { value: 'Example Researcher' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    fireEvent.change(roleInput, { target: { value: 'Example Research Lead' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(handleSave).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ current_role: 'Example Researcher' }));
+
+    await act(async () => { rejectFirst(new Error('Synthetic transport exception')); });
+    expect(handleSave).toHaveBeenNthCalledWith(2, expect.objectContaining({ current_role: 'Example Research Lead' }));
+    expect(roleInput).toHaveValue('Example Research Lead');
+    expect(screen.queryByText(i18n.t('profile.autoSaveError'))).not.toBeInTheDocument();
+  });
+
   it('removes only the selected work mode and saves that preference once', async () => {
     vi.useFakeTimers();
     const handleSave = vi.fn().mockResolvedValue({ success: true });
