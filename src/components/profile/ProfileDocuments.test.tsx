@@ -144,4 +144,70 @@ describe('ProfileDocuments', () => {
       confirm.mockRestore();
     }
   });
+  it('keeps the resume draft after an upload refusal so the same file can be retried', async () => {
+    api.saveCv.mockResolvedValueOnce({ success: false });
+    const { container } = renderDocuments();
+    const description = screen.getByRole('textbox', { name: 'Resume / CV description' });
+    fireEvent.change(description, { target: { value: 'Example draft to retain' } });
+    const file = new File(['synthetic document'], 'example-retry.pdf', { type: 'application/pdf' });
+
+    upload(container, 'resume', file);
+
+    expect(await screen.findByText('Failed to upload CV.')).toBeInTheDocument();
+    expect(description).toHaveValue('Example draft to retain');
+    upload(container, 'resume', file);
+
+    expect(await screen.findByText('example-retry.pdf uploaded successfully!')).toBeInTheDocument();
+    expect(api.saveCv.mock.calls).toEqual([
+      [{ file, description: 'Example draft to retain' }],
+      [{ file, description: 'Example draft to retain' }],
+    ]);
+    expect(description).toHaveValue('');
+  });
+
+  it('does not navigate on a refused download and retries using the displayed filename', async () => {
+    const clicked = vi.fn<(name: string) => void>();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      clicked(this.download);
+    });
+    try {
+      api.getCvUrl
+        .mockResolvedValueOnce({ error: 'Example download unavailable' })
+        .mockResolvedValueOnce({ signedUrl: 'https://example.invalid/retried-document' });
+      renderDocuments();
+      const button = screen.getByRole('button', { name: 'Download Resume' });
+      fireEvent.click(button);
+
+      expect(await screen.findByText('Example download unavailable')).toBeInTheDocument();
+      expect(clicked).not.toHaveBeenCalled();
+      expect(button).toBeEnabled();
+
+      fireEvent.click(button);
+      await waitFor(() => expect(clicked).toHaveBeenCalledExactlyOnceWith(resume.file_name));
+      expect(api.getCvUrl.mock.calls).toEqual([[resume.id], [resume.id]]);
+    } finally {
+      click.mockRestore();
+    }
+  });
+
+  it('reports a cover-letter deletion rejection and allows the deletion to be retried', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    try {
+      api.deleteLetter.mockRejectedValueOnce(new Error('Example delete rejection')).mockResolvedValueOnce(true);
+      renderDocuments();
+      const button = screen.getByRole('button', { name: 'Delete Cover Letter' });
+      fireEvent.click(button);
+
+      expect(await screen.findByText('Failed to delete document.')).toBeInTheDocument();
+      expect(screen.queryByText('Cover letter removed.')).not.toBeInTheDocument();
+      expect(screen.getByText(letter.file_name)).toBeInTheDocument();
+
+      fireEvent.click(button);
+      expect(await screen.findByText('Cover letter removed.')).toBeInTheDocument();
+      expect(api.deleteLetter.mock.calls).toEqual([[letter.id], [letter.id]]);
+      expect(api.deleteCv).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
 });
