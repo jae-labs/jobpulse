@@ -202,7 +202,7 @@ jobs:
           version: 2.116.0
       - name: Rebuild schema and verify all database behavior
         run: |
-          supabase start
+          supabase start --exclude studio
           supabase db reset --local
           supabase db lint --local
           node scripts/test-database.mjs
