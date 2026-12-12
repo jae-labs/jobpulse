@@ -58,3 +58,31 @@ def test_salary_extraction_preserves_generated_amounts_and_periods(
 
     advertised += f" {period}"
     assert extract_salary_from_context(f"{label}:{gap}{advertised}") == advertised
+
+
+@settings(derandomize=True, max_examples=60)
+@given(
+    currency=st.sampled_from(("€", "£", "$")),
+    minimum=st.integers(min_value=20_000, max_value=150_000),
+    spread=st.integers(min_value=1_000, max_value=35_000),
+    separator=st.sampled_from(("-", "–", "to")),
+    gap=st.sampled_from((" ", "  ", "\t", "\n")),
+    repeat_currency=st.booleans(),
+)
+def test_detail_range_takes_precedence_over_a_single_title_amount(
+    currency: str,
+    minimum: int,
+    spread: int,
+    separator: str,
+    gap: str,
+    repeat_currency: bool,
+) -> None:
+    low = f"{currency}{minimum:,}"
+    high = f"{currency if repeat_currency else ''}{minimum + spread:,}"
+    title = f"Platform Engineer (Pay: {low} per year)"
+    detail = f"Advertised band: {low}{gap}{separator}{gap}{high}{gap}per year."
+    unrelated = f"Equipment budget: {currency}500."
+
+    assert extract_salary_from_context(detail, title) == f"{low} {separator} {high} per year"
+    assert extract_salary_from_context(unrelated, title) == f"{low} per year"
+    assert extract_salary_from_context(unrelated, "Platform Engineer") is None
