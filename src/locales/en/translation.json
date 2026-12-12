@@ -268,7 +268,6 @@
     "noOpportunitiesFound": "No Matching Opportunities Found",
     "noOpportunitiesPrompt": "No opportunities match your current criteria. Try resetting filters or adjusting search keywords.",
     "loadMore": "Load {{count}} more opportunities",
-    "loadMoreError": "Could not load more opportunities.",
     "loadingOpportunities": "Loading opportunities...",
     "inspector": {
       "matchFit": "Match",

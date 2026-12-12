@@ -10,7 +10,6 @@ import { ProfileQualifications } from './ProfileQualifications';
 import { parsePhone } from './profileConstants';
 import { ProfileMatchingTerms } from './ProfileMatchingTerms';
 import { DEFAULT_PROFILE } from '../../lib/defaultProfile';
-import { createProfileAutosave, type ProfileAutosave } from '../../lib/profileAutosave';
 import { withMatchingTerms } from '../../lib/profileMatchingTerms';
 import { Card, PageHeader } from '@jae-labs/ui';
 
@@ -21,7 +20,6 @@ interface ProfileViewProps {
   userId?: string | null;
   onSaveProfile: (profile: Profile) => Promise<{ success: boolean; error?: string }>;
   jobs?: Job[];
-  profileAutosave?: ProfileAutosave;
 }
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
@@ -30,12 +28,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   loadError = null,
   userId,
   onSaveProfile,
-  profileAutosave,
   jobs,
 }) => {
   const { t } = useTranslation();
-  const [autosave] = useState(() => profileAutosave ?? createProfileAutosave());
-  const [formData, setFormData] = useState(() => autosave.getDraft() ?? profile ?? DEFAULT_PROFILE);
+  const [formData, setFormData] = useState<Profile>(
+    profile || DEFAULT_PROFILE
+  );
 
   // Phone separate state
   const initialPhone = parsePhone(formData.phone);
@@ -47,14 +45,16 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestDataRef = useRef<Profile>(formData);
+  const saveSequenceRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingSaveCountRef = useRef(0);
   const queueSaveRef = useRef<(snapshot: Profile) => Promise<void>>(async () => undefined);
 
   // Synchronize incoming profile changes from other devices or backend
   useEffect(() => {
     if (!profile) return;
 
-    // Remote refreshes must not overwrite edits from this or a previous route mount.
-    if (autosave.getDraft()) return;
+    // If this screen is actively typing/scheduling a debounced save, don't overwrite user input
+    if (debounceTimerRef.current || pendingSaveCountRef.current > 0) return;
 
     // Only update if incoming data is actually different from current local data
     const incomingStr = JSON.stringify(profile);
@@ -67,7 +67,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       setPhoneDial(parsed.dial || '+353');
       setPhoneNumber(parsed.number);
     }
-  }, [profile, autosave]);
+  }, [profile]);
 
   const performSave = useCallback(
     async (dataToSave: Profile) => {
@@ -80,7 +80,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       } catch {
         setSaveStatus('error');
         setErrorMessage(t('profile.autoSaveError'));
-        return false;
+        return;
       }
 
       if (result.success) {
@@ -92,24 +92,28 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         setSaveStatus('error');
         setErrorMessage(t('profile.autoSaveError'));
       }
-      return result.success;
     },
     [onSaveProfile, t]
   );
 
-  const queueSave = useCallback((snapshot: Profile) =>
-    autosave.enqueue(snapshot, performSave), [autosave, performSave]);
+  // Serialize profile saves so older requests cannot overwrite newer edits.
+  const queueSave = useCallback((snapshot: Profile) => {
+    pendingSaveCountRef.current += 1;
+    const save = saveSequenceRef.current.then(() => performSave(snapshot));
+    saveSequenceRef.current = save.catch(() => undefined).then(() => undefined);
+    void save.finally(() => {
+      pendingSaveCountRef.current -= 1;
+    });
+    return save;
+  }, [performSave]);
 
   useEffect(() => {
     queueSaveRef.current = queueSave;
   }, [queueSave]);
 
-  const updateFormData = useCallback(
-    (update: (previous: Profile) => Profile, delay = 800) => {
-      const updatedData = update(latestDataRef.current);
+  const scheduleAutoSave = useCallback(
+    (updatedData: Profile, delay = 800) => {
       latestDataRef.current = updatedData;
-      autosave.stage(updatedData);
-      setFormData(updatedData);
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
@@ -119,7 +123,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         void queueSave(latestDataRef.current);
       }, delay);
     },
-    [autosave, queueSave]
+    [queueSave]
   );
 
   useEffect(() => {
@@ -134,9 +138,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleChange = useCallback(
     (field: keyof Profile, value: string | number | string[]) => {
-      updateFormData((prev) => ({ ...prev, [field]: value }));
+      setFormData((prev) => {
+        const next = { ...prev, [field]: value };
+        scheduleAutoSave(next, 800);
+        return next;
+      });
     },
-    [updateFormData]
+    [scheduleAutoSave]
   );
 
   const handlePhoneChange = useCallback(
@@ -170,11 +178,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     : [];
 
   const handleScoringRulesChange = (rules: ScoringRules) => {
-    updateFormData((prev) => ({ ...prev, scoring_rules: rules }), 500);
+    setFormData((prev) => {
+      const next = { ...prev, scoring_rules: rules };
+      scheduleAutoSave(next, 500);
+      return next;
+    });
   };
 
   const handleMatchingTermsChange = (terms: string[]) => {
-    updateFormData((prev) => withMatchingTerms(prev, terms));
+    setFormData((prev) => {
+      const next = withMatchingTerms(prev, terms);
+      scheduleAutoSave(next, 800);
+      return next;
+    });
   };
 
   if (isLoading || loadError || !profile) {

@@ -166,7 +166,6 @@ export const JobsView: React.FC<JobsViewProps> = ({
     isLoading: isPageLoading,
     isFetching: isPageFetching,
     isError: isPageError,
-    isFetchNextPageError: isNextPageError,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
@@ -778,7 +777,7 @@ export const JobsView: React.FC<JobsViewProps> = ({
             updateUrlParam('job', String(id)); setIsDetailFullScreen(true);
           }} />
         </Suspense>
-      ) : isPageError && !isNextPageError ? (
+      ) : isPageError ? (
         <div className="flex-1 min-h-0 flex items-center justify-center p-6">
           <EmptyState
             icon={SlidersHorizontal}
@@ -815,20 +814,19 @@ export const JobsView: React.FC<JobsViewProps> = ({
                       key="load-more-row"
                       ref={virtualizer.measureElement}
                       data-index={virtualItem.index}
-                      className="absolute left-0 top-0 w-full flex flex-col items-center gap-2 pt-2 pb-8"
+                      className="absolute left-0 top-0 w-full flex justify-center pt-2 pb-8"
                       style={{ transform: `translateY(${virtualItem.start}px)` }}
                     >
-                      {isNextPageError && <p role="alert" className="text-center text-xs text-ds-negative">{t('jobs.loadMoreError')}</p>}
                       <Button
                         variant="secondary"
-                        onClick={() => void fetchNextPage()}
+                        onClick={() => fetchNextPage()}
                         disabled={isFetchingNextPage}
                         size="sm"
                       >
                         {isFetchingNextPage ? (
                           <RefreshCw className="size-3 mr-1.5 animate-spin inline" />
                         ) : null}
-                        <span>{isNextPageError ? t('common.retry') : t('jobs.loadMore', { count: 40 })}</span>
+                        <span>{t('jobs.loadMore', { count: 40 })}</span>
                       </Button>
                     </div>
                   );

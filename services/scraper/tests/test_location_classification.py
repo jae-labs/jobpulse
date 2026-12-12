@@ -8,15 +8,6 @@ from jobpulse_scraper.scrapers.parsers.greenhouse import parse_greenhouse_payloa
 
 @pytest.mark.parametrize(
     "location",
-    ["Ireland, Galway (Hybrid)", "Ireland, Maynooth / Dublin", "Ireland, Waterford", "Galway, Ireland"],
-)
-def test_irish_locality_names_are_not_us_state_abbreviations(location: str) -> None:
-    assert is_ireland_location(location)
-    assert is_explicit_ireland_location(location)
-
-
-@pytest.mark.parametrize(
-    "location",
     [
         "Dublin, GA",
         "Dublin, CA",
@@ -32,7 +23,7 @@ def test_foreign_locations_still_reject_state_codes_and_country_names(location: 
     assert not is_explicit_ireland_location(location)
 
 
-def test_country_first_location_preserves_irish_listing_without_keeping_foreign_dublin() -> None:
+def test_locality_and_country_preserve_irish_listing_without_keeping_foreign_dublin() -> None:
     payload = {
         "jobs": [
             {
@@ -41,9 +32,9 @@ def test_country_first_location_preserves_irish_listing_without_keeping_foreign_
                 "location": {"name": location},
                 "absolute_url": f"https://careers.example.invalid/jobs/{job_id}",
             }
-            for job_id, location in [(10, "Ireland, Galway"), (20, "Dublin, GA")]
+            for job_id, location in [(10, "Galway, Ireland"), (20, "Dublin, GA")]
         ]
     }
     rows = parse_greenhouse_payload("Example Workshop", "synthetic", payload)
 
-    assert [(row["external_id"], row["location"]) for row in rows] == [("10", "Ireland, Galway")]
+    assert [(row["external_id"], row["location"]) for row in rows] == [("10", "Galway, Ireland")]

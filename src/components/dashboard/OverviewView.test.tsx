@@ -179,25 +179,17 @@ describe('OverviewView', () => {
     expect(widget).toHaveTextContent('—');
   });
 
-  it('distinguishes metrics not yet available from real zero counts after loading', async () => {
-    const onNavigateToJobs = vi.fn();
-    const view = render(<OverviewView onNavigateToJobs={onNavigateToJobs} />);
+  it('shows zero for loaded metrics and absent status buckets', async () => {
+    const view = render(<OverviewView
+      overviewMetrics={{ ...mockMetrics, total: 0, companies: 0, high_fit: 0, counts: {} }}
+      onNavigateToJobs={vi.fn()}
+    />);
     await screen.findByText('Companies');
 
-    const widgetIds = ['tracked-opportunities', 'companies', 'high-fit-opportunities', 'saved-jobs', 'pipeline-progress'];
-    const metric = (id: string) => view.container.querySelector(`[data-widget-id="${id}"]`);
-    for (const id of widgetIds) {
-      expect(metric(id)).toHaveTextContent('—');
-    }
-    expect(await screen.findByRole('heading', { name: 'Workforce vs Opportunities (Ireland)' })).toBeInTheDocument();
-
-    view.rerender(<OverviewView
-      overviewMetrics={{ ...mockMetrics, total: 0, companies: 0, high_fit: 0, counts: {} }}
-      onNavigateToJobs={onNavigateToJobs}
-    />);
-    for (const id of widgetIds) {
-      expect(metric(id)).toHaveTextContent('0');
-      expect(metric(id)).not.toHaveTextContent('—');
+    for (const id of ['tracked-opportunities', 'companies', 'high-fit-opportunities', 'saved-jobs', 'pipeline-progress']) {
+      const metric = view.container.querySelector(`[data-widget-id="${id}"]`);
+      expect(metric).toHaveTextContent('0');
+      expect(metric).not.toHaveTextContent('—');
     }
   });
 

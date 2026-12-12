@@ -41,20 +41,6 @@ function Page() {
   return <JobsView userId="pagination-example" selectedJob={selected} onSelectJob={select} />;
 }
 
-function renderPaginatedJobs() {
-  // JSDOM does not lay out elements. Keep the real virtualizer, but give it a viewport.
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(720);
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(390);
-  const matchMedia = window.matchMedia;
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-    ...matchMedia(query), matches: query === '(max-width: 1023px)',
-  }));
-  const client = new QueryClient();
-  const router = createMemoryRouter([{ path: '*', element: <Page /> }], { initialEntries: ['/opportunities'] });
-  render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
-  return router;
-}
-
 describe('virtualized opportunity pagination', () => {
   afterEach(() => {
     loadPage.mockReset();
@@ -62,10 +48,21 @@ describe('virtualized opportunity pagination', () => {
   });
 
   it('disables Load more during the request, keeps the first result and opens the returned card', async () => {
+    // JSDOM does not lay out elements. Give the real virtualizer a viewport
+    // while retaining its normal measurements, rows, and paging controls.
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(720);
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(390);
+    const matchMedia = window.matchMedia;
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...matchMedia(query), matches: query === '(max-width: 1023px)',
+    }));
+
     let resolvePage: (page: TestPage) => void = () => { throw new Error('Second page did not start'); };
     loadPage.mockResolvedValueOnce({ items: [first], total: 2, hasMore: true })
       .mockImplementationOnce(() => new Promise((resolve) => { resolvePage = resolve; }));
-    const router = renderPaginatedJobs();
+    const client = new QueryClient();
+    const router = createMemoryRouter([{ path: '*', element: <Page /> }], { initialEntries: ['/opportunities'] });
+    render(<QueryClientProvider client={client}><RouterProvider router={router} /></QueryClientProvider>);
 
     const pagination = await screen.findByRole('button', { name: /Load 40 more opportunities/ });
     expect(screen.getByRole('heading', { name: first.title })).toBeVisible();
@@ -82,24 +79,5 @@ describe('virtualized opportunity pagination', () => {
     fireEvent.click(newCard);
     expect(within(await screen.findByRole('dialog', { name: 'Opportunity details' })).getByText(second.title)).toBeVisible();
     expect(new URLSearchParams(router.state.location.search).get('job')).toBe('22');
-  });
-
-  it('keeps loaded opportunities and retries only the page that failed', async () => {
-    loadPage.mockResolvedValueOnce({ items: [first], total: 2, hasMore: true })
-      .mockRejectedValueOnce(new Error('Example temporary paging failure'))
-      .mockResolvedValueOnce({ items: [second], total: 2, hasMore: false });
-    renderPaginatedJobs();
-
-    fireEvent.click(await screen.findByRole('button', { name: /Load 40 more opportunities/ }));
-    const retry = await screen.findByRole('button', { name: 'Try again' });
-    expect(screen.getByRole('heading', { name: first.title })).toBeVisible();
-    expect(screen.getByRole('alert')).toHaveTextContent('Could not load more opportunities.');
-    expect(loadPage.mock.calls).toEqual([[0], [1]]);
-
-    fireEvent.click(retry);
-    expect(await screen.findByRole('heading', { name: second.title })).toBeVisible();
-    expect(screen.getByRole('heading', { name: first.title })).toBeVisible();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(loadPage.mock.calls).toEqual([[0], [1], [1]]);
   });
 });
