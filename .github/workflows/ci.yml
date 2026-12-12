@@ -212,6 +212,8 @@ jobs:
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
         with:
           enable-cache: true
+          cache-dependency-glob: services/scraper/uv.lock
+          cache-suffix: db-types
 
       - name: Set up Python
         run: uv python install 3.12
