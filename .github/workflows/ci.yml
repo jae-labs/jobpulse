@@ -308,8 +308,17 @@ jobs:
       - name: Install scraper browser test runtime
         run: cd services/scraper && uv run --locked python -m playwright install --with-deps chromium
 
-      - name: Run unit tests
-        run: cd services/scraper && uv run --locked pytest
+      - name: Run scraper tests with branch coverage
+        working-directory: services/scraper
+        run: uv run --locked pytest --cov=jobpulse_scraper --cov-branch --cov-report=term-missing --cov-report=xml:coverage/coverage.xml
+
+      - name: Upload scraper coverage report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: scraper-coverage
+          path: services/scraper/coverage/coverage.xml
+          if-no-files-found: error
+          retention-days: 14
 
   security:
     name: Security

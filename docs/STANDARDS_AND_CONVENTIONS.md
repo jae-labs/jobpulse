@@ -121,6 +121,16 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `ci-gate` | CI Gate | Block merge unless all required CI jobs pass |
 
 Advisory Codecov uploads of the frontend and browser UI LCOV reports run separately on pushes to `main` via `.github/workflows/coverage.yml`.
+The `scraper-check` job publishes a separate `scraper-coverage` XML artifact with line
+and branch rates; the Codecov badge represents frontend and UI coverage, not Python or SQL.
+To reproduce the scraper report locally:
+
+```bash
+cd services/scraper
+uv run --locked pytest --cov=jobpulse_scraper --cov-branch --cov-report=term-missing --cov-report=xml:coverage/coverage.xml
+```
+
+The report is diagnostic and does not impose a numerical merge threshold; the tests must pass.
 
 CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;

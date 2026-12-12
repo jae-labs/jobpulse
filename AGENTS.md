@@ -59,6 +59,9 @@ Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blo
 
 Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
 and production build (`pnpm run check`), plus scraper Ruff, Pyright, and pytest.
+The Codecov badge measures frontend and UI coverage only. Scraper CI reports statement and
+branch coverage separately in the `scraper-coverage` XML artifact without a numerical
+merge threshold; use uncovered behavior to guide targeted tests, not to chase a percentage.
 
 Additional gates:
 
