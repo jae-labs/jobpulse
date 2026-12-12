@@ -1,5 +1,7 @@
 """Tests for scraper text cleaner and description formatting."""
 
+import pytest
+
 from jobpulse_scraper.engine.text_cleaner import clean_description_text, format_description_text
 
 
@@ -86,3 +88,22 @@ def test_clean_description_text_handles_boilerplate_and_short_fallbacks():
     assert "Stripe is building economic infrastructure." in cleaned
     assert "Responsibilities:" in cleaned
     assert "Qualifications:" in cleaned
+
+
+@pytest.mark.parametrize(
+    ("header", "footer"),
+    [
+        (
+            "We use cookies to offer you the best possible website experience.\nPrivacy settings\nAccept All Cookies\n",
+            "\nFind similar jobs: laboratory careers",
+        ),
+        ("Skip to main content\nToggle navigation\n", "\nApply now\nStart apply with LinkedIn"),
+        (
+            "This website uses cookies to remember preferences\nDecline\n",
+            "\n© Copyright 2026 Example. All Rights Reserved.",
+        ),
+    ],
+)
+def test_clean_description_keeps_job_duties_and_removes_page_controls(header: str, footer: str) -> None:
+    body = "You will document how browser cookies affect instrument records and publish calibration notes."
+    assert clean_description_text(header + body + footer, "Example Archive", "Calibration Analyst") == body
