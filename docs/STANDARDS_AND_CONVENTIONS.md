@@ -94,11 +94,12 @@ Use focused commit subjects that identify the behavior changed.
 
 ### CI gates
 
-[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on PRs to any branch
-when opened, synchronized, reopened, marked ready, or edited; it also runs on pushes to `main` and on manual dispatch. PRs from forks or automation can require GitHub workflow approval; repository
-settings and GitHub event restrictions still apply. Organization reusable workflows track the protected central `main`; third-party workflows and actions are pinned to commits; dependency
-installation uses the committed lockfiles. Concurrency cancels older runs for the same workflow,
-event and ref. CI validates workflows with a checksum-verified actionlint release.
+[`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs when a PR to any branch is
+opened, synchronized with new commits, or reopened. It also supports manual dispatch; a push
+to `main` does not trigger this workflow. PRs from forks or automation can require GitHub workflow
+approval; repository settings and GitHub event restrictions still apply. Organization reusable workflows
+track the protected central `main`; third-party workflows and actions are pinned to commits; dependencies
+are installed from the committed lockfiles. New PR runs cancel older runs for the same PR.
 The verification jobs feed the required `CI Gate` check (`ci-gate` job). On PRs, the
 migration rehearsal and clean-schema tenant checks run in parallel on separate runners.
 The differential security scan runs in parallel and feeds the same gate.
@@ -111,7 +112,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | --- | --- | --- |
 | `changes` | Detect changes | Classify changed paths to skip unaffected heavy jobs on PRs |
 | `meta-check` | Repo Hygiene & Secrets | Changed Markdown lint, documentation links and contracts when frontend checks do not run, dotenv-linter, and Gitleaks history scan |
-| `check` | Code Quality & Build Check | Frontend lint, typecheck, unit/browser tests, and production build |
+| `check` | Code Quality & Build Check | Frontend lint, typecheck, unit coverage, Storybook interaction/accessibility tests, and production build |
 | `tenant-isolation` | Tenant Isolation Guardrails | Local Supabase schema reset, lint, database & concurrency tests, type parity, and account deletion isolation |
 | `migration-rehearsal` | Migration Upgrade Rehearsal | Forward migration rehearsal on synthetic data (PRs) |
 | `scraper-check` | Scraper Quality & Tests | Python lockfile, ruff, pyright, pip-audit, package build, and Playwright/pytest checks |
