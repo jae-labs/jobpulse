@@ -2,6 +2,7 @@
 
 import pytest
 
+from jobpulse_scraper.pipeline.company_research import ResearchError
 from jobpulse_scraper.pipeline.employer_offices import DETAILS_API, PLACES_API, discover_offices, website_domain
 
 
@@ -287,3 +288,92 @@ def test_office_concurrent_failure_stop_drains_only_inflight_work(monkeypatch):
     counts = module.enrich_offices(apply=True, limit=100, concurrency=4)
     assert 5 <= counts["checked"] <= 8
     assert counts["checked"] == counts["provider_failed"] == len(client.saved)
+
+
+@pytest.mark.parametrize(
+    "regions",
+    [
+        [],
+        [{"place_id": "city-id", "result_type": "city", "rank": {"confidence": 0.79}}],
+        [{"result_type": "city", "rank": {"confidence": 0.95}}],
+        [{"place_id": "street-id", "result_type": "street", "rank": {"confidence": 0.95}}],
+    ],
+)
+def test_office_search_requires_a_credible_region_boundary(regions):
+    provider = Provider(regions=regions)
+
+    result = discover_offices(provider, EMPLOYER, "synthetic-key")
+
+    assert result == {**EMPLOYER, "status": "unresolved", "offices": []}
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.parametrize("features", [[office()] * 20, [office(place_id=f"office-{i}") for i in range(6)]])
+def test_office_search_does_not_turn_capped_or_overbroad_results_into_evidence(features):
+    provider = Provider(features=features)
+
+    result = discover_offices(provider, EMPLOYER, "synthetic-key")
+
+    assert result == {**EMPLOYER, "status": "ambiguous", "offices": []}
+    assert len(provider.calls) == 2
+
+
+def test_office_search_keeps_only_complete_matches_and_falls_back_to_known_website():
+    provider = Provider(
+        features=[
+            office(place_id=None),
+            office(place_id="outside-coordinate-range", lat=91),
+            office(place_id="unnamed-address", formatted=""),
+            office(place_id="valid-location", categories=["office.it", None]),
+        ],
+        website=None,
+    )
+
+    result = discover_offices(provider, EMPLOYER, "synthetic-key")
+
+    assert result["status"] == "found"
+    assert result["offices"] == [
+        {
+            "place_id": "valid-location",
+            "name": "Example Ltd",
+            "address": "1 Synthetic Street, Dublin",
+            "city": "Dublin",
+            "country_code": "ie",
+            "latitude": 0,
+            "longitude": 0,
+            "website": "https://example.invalid",
+            "website_domain": "example.invalid",
+            "categories": ["office.it"],
+        }
+    ]
+    detail_ids = {params["id"] for url, params in provider.calls if url == DETAILS_API}
+    assert detail_ids == {"outside-coordinate-range", "unnamed-address", "valid-location"}
+
+
+@pytest.mark.parametrize(
+    ("regions", "message"),
+    [
+        ({"unexpected": []}, "Invalid place boundary response"),
+        ([{"rank": "unknown"}], "Invalid place boundary response"),
+        ([{"rank": {"confidence": 0.95}}, {"rank": {"confidence": "unknown"}}], "Invalid place boundary confidence"),
+    ],
+)
+def test_office_search_surfaces_malformed_region_payload_as_retryable(regions, message):
+    provider = Provider(regions=regions)
+
+    with pytest.raises(ResearchError, match=message):
+        discover_offices(provider, EMPLOYER, "synthetic-key")
+
+    assert len(provider.calls) == 1
+
+
+@pytest.mark.parametrize("details", [{"features": []}, {"features": [{"properties": None}]}])
+def test_office_search_does_not_save_unverified_address_when_details_are_malformed(details):
+    class MalformedDetails(Provider):
+        def get(self, url, params):
+            if url == DETAILS_API:
+                return details
+            return super().get(url, params)
+
+    with pytest.raises(ResearchError, match="Invalid business details response"):
+        discover_offices(MalformedDetails(), EMPLOYER, "synthetic-key")
