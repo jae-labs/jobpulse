@@ -40,3 +40,19 @@ def test_unstructured_link_does_not_fabricate_location_from_neighbor():
     jobs = parse('<div>Dublin Ireland</div><a href="/jobs/platform/">Senior Platform Engineer</a>')
     assert len(jobs) == 1
     assert jobs[0]["location"] == ""
+
+
+def test_mixed_board_preserves_roles_without_turning_navigation_into_vacancies():
+    jobs = parse(
+        '<a href="/jobs/#main-content">Archive Coordinator</a>'
+        '<a href="/jobs/page/2">Senior Platform Engineer</a>'
+        '<a href="/jobs/results-count/">Executive jobs 690,514 open jobs</a>'
+        '<a href="/jobs/subscribe/">Customer Support — Join our team</a>'
+        '<a href="/jobs/nurse/">Nurse</a>'
+        '<a href="/jobs/archive-coordinator/#duties"><h3>Archive Coordinator</h3><span>Temporary</span></a>'
+    )
+
+    assert [(job["title"], job["url"]) for job in jobs] == [
+        ("Nurse", "https://example.test/jobs/nurse/"),
+        ("Archive Coordinator", "https://example.test/jobs/archive-coordinator/#duties"),
+    ]
