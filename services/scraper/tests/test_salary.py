@@ -18,6 +18,9 @@ from jobpulse_scraper.engine.salary import extract_salary_from_context
         ("Pay €25/hr", "€25/hr"),
         ("Salary: €50 k per annum", "€50 k per annum"),
         ("Pay £25K–£30K per month", "£25K–£30K per month"),
+        ("Salary: £50kpa", "£50kpa"),
+        ("Compensation: £50kp.a.", "£50kp.a."),
+        ("Pay: £50kto£70kpa", "£50kto£70kpa"),
         ("Salary negotiable", None),
     ],
 )
