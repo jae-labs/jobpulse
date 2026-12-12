@@ -28,6 +28,10 @@ def test_salary_extraction_preserves_advertised_units(text: str, expected: str |
     assert extract_salary_from_context(text) == expected
 
 
+def test_salary_extraction_does_not_consume_k_from_following_word() -> None:
+    assert extract_salary_from_context("Salary: €1000 knowledge of tooling") == "€1000"
+
+
 @settings(derandomize=True, max_examples=120)
 @given(
     label=st.sampled_from(("Salary", "Pay", "Compensation", "Remuneration")),
