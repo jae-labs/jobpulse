@@ -47,6 +47,7 @@ const CommandMenu = React.lazy(() =>
 );
 import { supabase } from './lib/supabase';
 import { DEFAULT_PROFILE } from './lib/defaultProfile';
+import { createProfileAutosave } from './lib/profileAutosave';
 import { LoginView } from './components/auth/LoginView';
 import { AccessDeniedView } from './components/auth/AccessDeniedView';
 import { clearAppCache } from './lib/queryClient';
@@ -140,6 +141,12 @@ const AppSession: React.FC<{ auth: ReturnType<typeof useAuthSession> }> = ({ aut
   }, [setActiveTab, isCommandMenuOpen]);
 
   const userId = session?.user.id;
+  const [profileAutosave] = useState(createProfileAutosave);
+  useEffect(() => {
+    if (!userId || !isAuthorized) return;
+    profileAutosave.activate();
+    return profileAutosave.discard;
+  }, [userId, isAuthorized, profileAutosave]);
 
   const isOverviewNeeded = activeTab === 'overview' || activeTab === 'jobs';
 
@@ -458,6 +465,7 @@ const AppSession: React.FC<{ auth: ReturnType<typeof useAuthSession> }> = ({ aut
                     loadError={profileQueryError instanceof Error ? profileQueryError.message : null}
                     userId={session.user.id}
                     onSaveProfile={handleSaveProfile}
+                    profileAutosave={profileAutosave}
                   />
                 </ErrorBoundary>
               )}
