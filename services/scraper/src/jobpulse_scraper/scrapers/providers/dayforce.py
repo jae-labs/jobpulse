@@ -77,24 +77,6 @@ def _search_page(opener, token: str, tenant: str, site: str, culture: str, start
     return payload if isinstance(payload, dict) else {}
 
 
-def _location(posting: dict[str, Any]) -> tuple[str, bool]:
-    """Return the display location and whether any part states Ireland."""
-    places: list[str] = []
-    ireland = False
-    for place in posting.get("postingLocations") or []:
-        if not isinstance(place, dict):
-            continue
-        code = str(place.get("isoCountryCode") or "").upper()
-        if code == "IE":
-            ireland = True
-        parts = [str(place.get(key) or "").strip() for key in ("cityName", "stateCode", "isoCountryCode")]
-        label = ", ".join(part for part in parts if part)
-        if label:
-            places.append(label)
-    text = "; ".join(dict.fromkeys(places))
-    return text, ireland
-
-
 def extract_dayforce_opportunities(
     employer_name: str,
     listing_url: str,

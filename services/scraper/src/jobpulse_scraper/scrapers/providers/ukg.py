@@ -11,35 +11,9 @@ from jobpulse_scraper.network.http_client import get_ssl_context
 from jobpulse_scraper.network.http_client import open_request as urlopen
 from jobpulse_scraper.network.legacy_transport import RequestOpener
 from jobpulse_scraper.scrapers.parsers.ukg import parse_ukg_payload as parse_ukg_payload
-from jobpulse_scraper.scrapers.providers.location import is_explicit_ireland_location
 
 _PAGE_SIZE = 100
 _MAX_PAGES = 20
-_IRELAND_COUNTRY_CODES = {"IRL", "IE"}
-
-
-def _location_text(locations: Any) -> str:
-    if not isinstance(locations, list):
-        return ""
-    parts = [
-        str(loc.get("LocalizedDescription") or loc.get("LocalizedName") or "").strip()
-        for loc in locations
-        if isinstance(loc, dict)
-    ]
-    return "; ".join(part for part in parts if part)
-
-
-def _is_irish(locations: Any, text: str) -> bool:
-    if isinstance(locations, list):
-        for loc in locations:
-            if not isinstance(loc, dict):
-                continue
-            address = loc.get("Address") or {}
-            country = address.get("Country") if isinstance(address, dict) else None
-            code = str(country.get("Code") or "").upper() if isinstance(country, dict) else ""
-            if code in _IRELAND_COUNTRY_CODES:
-                return True
-    return is_explicit_ireland_location(text)
 
 
 def extract_ukg_opportunities(

@@ -34,16 +34,6 @@ def _get_json(url: str, *, request_opener: RequestOpener | None = None) -> dict[
         raise
 
 
-def _employment_type(value: str) -> str:
-    return {
-        "full_time": "Full-Time",
-        "part_time": "Part-Time",
-        "contract": "Contract",
-        "temporary": "Temporary",
-        "freelance": "Freelance",
-    }.get(value, "See job post")
-
-
 def extract_manatal_opportunities(
     employer_name: str, listing_url: str, html_content: str = "", *, request_opener: RequestOpener | None = None
 ) -> list[dict[str, Any]]:
