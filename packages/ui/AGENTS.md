@@ -37,6 +37,8 @@ tokens. The repository [AGENTS.md](../../AGENTS.md) and its required verificatio
 
 ## Testing
 
+Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
+
 ### Stories and regression evidence
 
 - Keep Vitest and its browser, coverage, and UI packages on matching major versions across application,
