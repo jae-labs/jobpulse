@@ -260,6 +260,36 @@ describe('OverviewView', () => {
     ]);
   });
 
+  it('opens the exact opportunity stage selected in the pipeline breakdown', async () => {
+    const navigate = vi.fn();
+    render(<OverviewView overviewMetrics={mockMetrics} onNavigateToJobs={navigate} />);
+
+    const interview = (await screen.findByText('91% avg match')).closest('button')!;
+    const newlyTracked = screen.getByText('84% avg match').closest('button')!;
+    expect(interview).toHaveTextContent('Interview');
+    expect(newlyTracked).toHaveTextContent('New');
+    fireEvent.click(interview);
+    fireEvent.click(newlyTracked);
+
+    expect(navigate.mock.calls).toEqual([
+      [{ status: 'interviewing', sector: 'all', minMatch: 0 }],
+      [{ status: 'new', sector: 'all', minMatch: 0 }],
+    ]);
+  });
+
+  it('restores a usable dashboard when saved widget order cannot be parsed', async () => {
+    const orderKey = 'jobpulse:overview-widget-order:example-account';
+    window.localStorage.setItem(orderKey, '{"invalid"');
+    render(<OverviewView userId="example-account" overviewMetrics={mockMetrics} onNavigateToJobs={vi.fn()} />);
+
+    expect(await screen.findByRole('button', { name: /^Opportunities 120$/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Reorder Companies' })).toBeVisible();
+    expect(JSON.parse(window.localStorage.getItem(orderKey)!)).toEqual(expect.arrayContaining([
+      'tracked-opportunities', 'companies', 'application-pipeline',
+    ]));
+    expect(screen.queryByRole('button', { name: 'Reset Layout' })).not.toBeInTheDocument();
+  });
+
   it('navigates to high-fit filter when high-fit card is clicked', async () => {
     const handleNavigate = vi.fn();
     render(
