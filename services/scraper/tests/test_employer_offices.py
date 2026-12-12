@@ -7,7 +7,7 @@ from jobpulse_scraper.pipeline.employer_offices import DETAILS_API, PLACES_API, 
 
 
 class Provider:
-    def __init__(self, features=None, regions=None, website="https://example.invalid"):
+    def __init__(self, features=None, regions=None, website: str | None = "https://example.invalid"):
         self.calls = []
         self.regions = (
             regions
