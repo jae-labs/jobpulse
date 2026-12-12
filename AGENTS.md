@@ -19,8 +19,6 @@
 - All code changes must go through a pull request with passing CI checks; merge only after CI passes.
   Run required local checks before opening or updating a PR.
 - Update affected docs and CI workflows in the same change when needed.
-- Keep tests aligned with behavior changes. Add tests for new behavior, update tests when behavior changes, and remove tests for deleted behavior while keeping coverage for behavior that remains.
-- Use synthetic fixtures, assert observable outcomes, and run the relevant tests before submitting changes.
 - Never edit applied database migrations, bypass checks, expose secrets, or reset developer data.
   Hosted schema and configuration changes remain separate from publishing source.
 - Apply these preferences to READMEs, guides, agent instructions, templates, and code comments.
@@ -56,14 +54,17 @@
   unpublished fields stay unknown). Keep operational run artifacts ignored and maintain detailed process rules
   in [`docs/OPERATIONS.md`](docs/OPERATIONS.md) and contracts in [`docs/SCRAPER_ARCHITECTURE.md`](docs/SCRAPER_ARCHITECTURE.md).
 
-### Completion gates
+## Testing
+
+Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
 
 Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
 and production build (`pnpm run check`), plus scraper Ruff, Pyright, and pytest.
 
 Additional gates:
 
-- UI package changes: `pnpm run build-storybook`, `pnpm run test:ui`, and `pnpm run test:ui:visual`.
+- Browser changes: `pnpm run test:browser` runs the Storybook visual suite and application Chromium flows.
+  UI package changes also require `pnpm run test:ui` for Storybook interaction and accessibility tests.
   Update visual fixtures only for intentional changes and inspect every changed screenshot.
 - Scraper package changes: `make scrape-package`; durable crawl/worker changes: `pnpm run db:test:crawl`.
 - Every completed change: `pnpm run db:test:tenancy`; never reset a developer database to pass it.
@@ -158,18 +159,4 @@ private data flows, matching, telemetry, or catalog queries.
 
 ## Engineering Principles & Org Standards
 
-This repository follows the shared `jae-labs` engineering principles and baseline standards:
-
-- **Principles**:
-  - **Reusability**: Centralize shared CI/CD, security, auditing, and telemetry in `jae-labs/.github` (`@main`); keep consumer workflows thin and declarative.
-  - **Predictability**: Pin toolchains, lockfiles, and third-party action commit SHAs; fail closed on missing checks or ambiguous inputs.
-  - **Consistency**: Keep `README.md` structure (title, badges, overview, quick start, contributing, agent notes, license), `Makefile` (`make ci`), `lefthook.yml`, `.gitignore`, `CODEOWNERS` (`* @jae-labs/maintainers`), `.markdownlint-cli2.yaml`, and daily grouped `.github/dependabot.yml` aligned across `jae-labs`.
-  - **Idempotency**: Scripts, hooks, builds, and CI steps must produce the same result on re-run without side effects.
-  - **Correctness**: All changes go through pull requests with passing `CI Gate` (`ci-gate-results@main`) and strict branch protection; never bypass checks.
-  - **Simplicity**: Avoid unnecessary abstractions, dead code, comments in workflow YAML files, and standalone `docs/` folders outside complex multi-service projects (`jobpulse`).
-- **Central `.github` CI/CD**: `jae-labs/.github` hosts org-wide community health files (`profile/`, `CODEOWNERS`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) and shared `reusable-{ci,cd,ops}-*.yml` / `repo-*.yml` workflows. Consumer repos keep the 5 canonical callers (`ci.yml`, `ci-telemetry.yml`, `dependabot-auto-merge.yml`, `license-report.yml`, `security-advisory.yml`) with `permissions: {}`, `pull_request.types: [opened, synchronize, reopened, ready_for_review]` (no `edited`), `concurrency.cancel-in-progress: ${{ github.event_name == 'pull_request' }}`, path-filtered change detection, and zero comments in workflow YAML files.
-- **Repo Basics**:
-  - Run `lefthook install` to enable local pre-commit checks (`markdownlint-cli2`, `actionlint`, `gitleaks`, plus ecosystem linters).
-  - Keep `.gitignore` tailored to the repo's stack (build artifacts, caches, OS/IDE files, `.env*` with `!.env.example`, AI tooling state).
-  - Never commit secrets; use Doppler or GitHub Secrets for runtime credentials.
-  - Squash-merge PRs (branches auto-delete on merge) and keep `AGENTS.md`, `README.md`, and `Makefile` in sync when structure or commands change.
+Follow the shared JAE Labs [engineering principles](https://github.com/jae-labs/.github/blob/main/AGENTS.md#engineering-principles), [CI and security](https://github.com/jae-labs/.github/blob/main/AGENTS.md#ci-and-security), [dependencies and releases](https://github.com/jae-labs/.github/blob/main/AGENTS.md#dependencies-and-releases), and [pull request rules](https://github.com/jae-labs/.github/blob/main/AGENTS.md#pull-requests).
