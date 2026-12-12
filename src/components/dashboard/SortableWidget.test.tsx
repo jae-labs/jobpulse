@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SortableWidget } from './SortableWidget';
 
@@ -93,6 +93,51 @@ describe('SortableWidget', () => {
     fireEvent.pointerMove(handle, { clientX: 300, clientY: 180 });
     fireEvent.pointerUp(handle, { clientX: 300, clientY: 180 });
     expect(resize).toHaveBeenCalledExactlyOnceWith('small', { columns: 6, height: 200 });
+  });
+
+  it('previews the active pointer resize and restores the original size on Escape', () => {
+    vi.stubGlobal('PointerEvent', class extends MouseEvent {
+      readonly pointerId: number;
+      constructor(type: string, init: PointerEventInit) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+      }
+    });
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private callback: ResizeObserverCallback) {}
+      observe(target: Element) {
+        const width = target.tagName === 'SECTION' ? 488 : 1000;
+        this.callback([{ target, contentRect: { width, height: 160 } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+      }
+      disconnect() {}
+    });
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback));
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => { delete frames[id - 1]; });
+    const resize = vi.fn();
+    render(<SortableWidget id="market" className="" reorderLabel="Reorder market" resizeLabel="Resize market"
+      resizeInstructions="Resize instructions" minHeight={100} size={{ columns: 10, height: 160 }} onResize={resize}><div>Market</div></SortableWidget>);
+    const widget = screen.getByText('Market').closest('section')!;
+    const handle = screen.getByRole('button', { name: 'Resize market' });
+    handle.setPointerCapture = vi.fn();
+
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 7, clientX: 400, clientY: 100 });
+    fireEvent.pointerMove(handle, { pointerId: 8, clientX: 450, clientY: 140 });
+    fireEvent.pointerUp(handle, { pointerId: 8, clientX: 450, clientY: 140 });
+    expect(widget.style.height).toBe('160px');
+    expect(resize).not.toHaveBeenCalled();
+
+    fireEvent.pointerMove(handle, { pointerId: 7, clientX: 501, clientY: 180 });
+    act(() => { frames.forEach((frame) => frame(0)); frames.length = 0; });
+    expect(widget.style.getPropertyValue('--widget-columns')).toBe('12');
+    expect(widget.style.height).toBe('240px');
+    expect(resize).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(handle, { key: 'Escape' });
+    fireEvent.pointerUp(handle, { pointerId: 7, clientX: 501, clientY: 180 });
+    expect(widget.style.getPropertyValue('--widget-columns')).toBe('10');
+    expect(widget.style.height).toBe('160px');
+    expect(resize).not.toHaveBeenCalled();
   });
 
 });
