@@ -382,8 +382,7 @@ def normalize_location(raw: str) -> str:
 
 def clean_pdf_title(link_text: str, href: str) -> str:
     """Derive clean, readable job title from PDF anchor text or filename."""
-    path = href.partition("?")[0].partition("#")[0]
-    filename = unquote(path.rsplit("/", 1)[-1])
+    filename = unquote(href.split("/")[-1])
     fn_clean = re.sub(r"\.pdf$", "", filename, flags=re.I)
     fn_clean = re.sub(r"[-_]+", " ", fn_clean)
     fn_clean = re.sub(

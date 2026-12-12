@@ -98,18 +98,18 @@ NON_IRELAND_STRONG_SIGNALS = [
     "remote, us",
     "remote (us)",
     "remote - usa",
+    ", ca",
+    ", ny",
+    ", tx",
+    ", wa",
+    ", ma",
+    ", ut",
+    ", il",
+    ", fl",
+    ", oh",
+    ", nc",
+    ", ga",
 ]
-
-# Comma-qualified state codes are whole tokens, not prefixes of Irish
-# localities (e.g. Galway or Waterford). Retain full state names that
-# the old prefixes also recognized.
-_US_STATE_SIGNAL = re.compile(
-    r", (?:ca|ny|tx|wa|ma|ut|il|fl|oh|nc|ga|washington|wales|maine|maryland|massachusetts|utah|illinois|florida|ohio)\b"
-)
-
-
-def _has_foreign_signal(text: str) -> bool:
-    return bool(_US_STATE_SIGNAL.search(text)) or any(signal in text for signal in NON_IRELAND_STRONG_SIGNALS)
 
 
 def is_ireland_location(location_text: str) -> bool:
@@ -123,7 +123,7 @@ def is_ireland_location(location_text: str) -> bool:
         return False
     if any(keyword in text for keyword in IRELAND_LOCATION_KEYWORDS):
         return True
-    return not _has_foreign_signal(text)
+    return not any(signal in text for signal in NON_IRELAND_STRONG_SIGNALS)
 
 
 def is_explicit_ireland_location(location_text: str) -> bool:
@@ -133,6 +133,6 @@ def is_explicit_ireland_location(location_text: str) -> bool:
         return False
     if re.search(r"\bdublin\s*,\s*(?:oh|ca|va|ga|texas|tx|ohio)\b", text):
         return False
-    if _has_foreign_signal(text):
+    if any(signal in text for signal in NON_IRELAND_STRONG_SIGNALS):
         return False
     return any(keyword in text for keyword in IRELAND_LOCATION_KEYWORDS)

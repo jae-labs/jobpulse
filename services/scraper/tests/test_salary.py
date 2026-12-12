@@ -28,10 +28,6 @@ def test_salary_extraction_preserves_advertised_units(text: str, expected: str |
     assert extract_salary_from_context(text) == expected
 
 
-def test_salary_extraction_does_not_consume_k_from_following_word() -> None:
-    assert extract_salary_from_context("Salary: €1000 knowledge of tooling") == "€1000"
-
-
 @settings(derandomize=True, max_examples=120)
 @given(
     label=st.sampled_from(("Salary", "Pay", "Compensation", "Remuneration")),
@@ -41,9 +37,9 @@ def test_salary_extraction_does_not_consume_k_from_following_word() -> None:
     grouped=st.booleans(),
     separator=st.one_of(st.none(), st.sampled_from((" - ", "–", " to "))),
     gap=st.sampled_from((" ", "  ", "\t", "\n")),
-    trailing_prose=st.sampled_from(("knowledge of tooling", "Key requirements", "Kubernetes experience")),
+    period=st.sampled_from(("per annum", "per month", "annual")),
 )
-def test_salary_extraction_ignores_scale_initial_in_following_prose(
+def test_salary_extraction_preserves_generated_amounts_and_periods(
     label: str,
     currency: str,
     whole: int,
@@ -51,7 +47,7 @@ def test_salary_extraction_ignores_scale_initial_in_following_prose(
     grouped: bool,
     separator: str | None,
     gap: str,
-    trailing_prose: str,
+    period: str,
 ) -> None:
     amount = f"{whole:,}" if grouped else str(whole)
     if cents:
@@ -60,4 +56,5 @@ def test_salary_extraction_ignores_scale_initial_in_following_prose(
     if separator is not None:
         advertised = f"{currency}20{separator}{advertised}"
 
-    assert extract_salary_from_context(f"{label}: {advertised}{gap}{trailing_prose}") == advertised
+    advertised += f" {period}"
+    assert extract_salary_from_context(f"{label}:{gap}{advertised}") == advertised

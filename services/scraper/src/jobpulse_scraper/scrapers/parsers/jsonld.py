@@ -27,11 +27,7 @@ def extract_jsonld_opportunities(
             data = json.loads(script)
         except json.JSONDecodeError:
             continue
-        items = data.get("@graph", data) if isinstance(data, dict) else data
-        if isinstance(items, dict):
-            items = [items]
-        if not isinstance(items, list):
-            continue
+        items = data if isinstance(data, list) else data.get("@graph", [data])
         for item in items:
             if not isinstance(item, dict) or item.get("@type") != "JobPosting":
                 continue

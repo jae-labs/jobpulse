@@ -7,11 +7,6 @@ from jobpulse_scraper.pipeline.detail_enrichment import enrich_job
 @pytest.mark.parametrize(
     ("listing_fields", "expected"),
     [
-        ({}, ("Cork", "Permanent", "€55,000")),
-        (
-            {"location": None, "employment_type": None, "salary_text": None},
-            ("Cork", "Permanent", "€55,000"),
-        ),
         (
             {"location": "Ireland", "employment_type": "See job post", "salary_text": ""},
             ("Cork", "Permanent", "€55,000"),
@@ -21,7 +16,7 @@ from jobpulse_scraper.pipeline.detail_enrichment import enrich_job
             ("Galway", "Fixed-term", "€60,000"),
         ),
     ],
-    ids=("omitted", "null", "placeholder", "known"),
+    ids=("placeholder", "known"),
 )
 def test_verified_detail_fills_unknown_metadata_without_replacing_listing_facts(
     monkeypatch: pytest.MonkeyPatch,

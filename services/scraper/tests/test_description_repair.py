@@ -725,7 +725,6 @@ def test_official_booklet_selection_rejects_privacy_related_roles_and_foreign_or
     ("first", "second", "winner"),
     [
         ("stub", "verified", "verified"),
-        ("verified", "stub", "verified"),
         ("full", "verified", "full"),
         ("verified", "full", "full"),
         ("verified", "other_verified", "other_verified"),

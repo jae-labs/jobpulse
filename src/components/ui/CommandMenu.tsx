@@ -39,9 +39,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
   const commandJobs = userId ? (searchResults?.items ?? []) : [];
   const showPrivacy = Boolean(onNavigateToPrivacy) && t('privacy.notice').toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase());
   const showMembers = Boolean(onNavigateToMembers) && t('memberManagement.title').toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase());
-  const isSearchDebouncing = searchQuery !== debouncedSearchQuery;
-  const searching = Boolean(userId) && (isPending || isSearchDebouncing || isFetching);
-  const showSearchError = isError && !isSearchDebouncing;
+  const searching = Boolean(userId) && (isPending || searchQuery !== debouncedSearchQuery || isFetching);
 
   if (!isOpen) return null;
 
@@ -75,7 +73,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({
           onNavigateToMembers?.();
           onOpenChange(false);
         }}>{t('memberManagement.title')}</Command.Item>}
-        {showSearchError ? <div role="alert" className="p-4 space-y-2"><p className="text-xs text-ds-negative">{t('common.loadError')}</p><Button size="sm" variant="secondary" onClick={() => void refetch()}>{t('common.retry')}</Button></div>
+        {isError ? <div role="alert" className="p-4 space-y-2"><p className="text-xs text-ds-negative">{t('common.loadError')}</p><Button size="sm" variant="secondary" onClick={() => void refetch()}>{t('common.retry')}</Button></div>
           : searching ? <div role="status" className="p-4">{t('common.loading')}</div>
           : commandJobs.length === 0 && !showPrivacy && !showMembers ? <div role="status" className="p-4">{t('command.noResults')}</div> : null}
 

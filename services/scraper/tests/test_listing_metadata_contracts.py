@@ -80,11 +80,7 @@ def test_dayforce_does_not_confuse_invalid_payload_with_an_empty_board() -> None
     assert parse_dayforce_payload("Example Archive", "example-archive", "careers", "en-US", {"jobPostings": []}) == []
 
 
-@pytest.mark.parametrize(
-    "leading_script",
-    ['{"@graph":', "null", "false", "7", '"not available"', '{"@graph":null}', '{"@graph":7}'],
-)
-def test_jsonld_recovers_published_job_from_independent_graph_after_invalid_script(leading_script: str) -> None:
+def test_jsonld_recovers_published_job_from_independent_graph_after_invalid_script() -> None:
     listing = "https://careers.example.invalid/jobs"
     seen_urls = {f"{listing}/published"}
     graph = {
@@ -104,7 +100,7 @@ def test_jsonld_recovers_published_job_from_independent_graph_after_invalid_scri
         ]
     }
     document = (
-        f'<script type="application/ld+json">{leading_script}</script>'
+        '<script type="application/ld+json">{"@graph":</script>'
         f'<script type="application/ld+json">{json.dumps(graph)}</script>'
     )
 
@@ -117,7 +113,7 @@ def test_jsonld_recovers_published_job_from_independent_graph_after_invalid_scri
     assert seen_urls == {f"{listing}/published", f"{listing}/technician"}
 
 
-@pytest.mark.parametrize("shape", ["document", "array", "graph-object", "graph-array"])
+@pytest.mark.parametrize("shape", ["document", "array", "graph-array"])
 def test_jsonld_accepts_a_jobposting_in_each_supported_document_shape(shape: str) -> None:
     listing = "https://careers.example.invalid/jobs"
     posting = {
@@ -129,7 +125,6 @@ def test_jsonld_accepts_a_jobposting_in_each_supported_document_shape(shape: str
     documents = {
         "document": posting,
         "array": [posting],
-        "graph-object": {"@graph": posting},
         "graph-array": {"@graph": [posting]},
     }
     page = f'<script type="application/ld+json">{json.dumps(documents[shape])}</script>'

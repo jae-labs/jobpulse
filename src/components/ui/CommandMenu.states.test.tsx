@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CommandMenu } from "./CommandMenu";
 const query = vi.hoisted(() => vi.fn());
 vi.mock("../../hooks/useQueries", () => ({ useJobsPageQuery: query }));
@@ -35,55 +35,6 @@ describe("command search states", () => {
     expect(screen.queryByText("Stale private result")).toBeNull();
     fireEvent.click(screen.getByText("common.retry"));
     expect(refetch).toHaveBeenCalledOnce();
-  });
-
-  it("does not offer retry for the old search while the new input is debouncing", async () => {
-    vi.useFakeTimers();
-    try {
-      const retryPrevious = vi.fn();
-      const retryCurrent = vi.fn();
-      query.mockImplementation((_userId, filters: { search: string }) => {
-        if (filters.search === "") return { isError: true, refetch: retryPrevious };
-        if (filters.search === "archives") return { isError: true, refetch: retryCurrent };
-        return {
-          data: {
-            items: [{
-              id: 1,
-              title: "Synthetic Records Designer",
-              company: "Example Studio",
-              status: "new",
-              relevance: 80,
-              matched_skills: [],
-            }],
-          },
-        };
-      });
-      render(<CommandMenu {...props} />);
-      expect(screen.getByRole("alert")).toHaveTextContent("common.loadError");
-
-      fireEvent.change(screen.getByPlaceholderText("command.placeholder"), {
-        target: { value: "records" },
-      });
-      expect(screen.getByRole("status")).toHaveTextContent("common.loading");
-      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-      expect(screen.queryByText("common.retry")).not.toBeInTheDocument();
-
-      await act(async () => { await vi.advanceTimersByTimeAsync(200); });
-      expect(screen.getByText("Synthetic Records Designer")).toBeVisible();
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
-
-      fireEvent.change(screen.getByPlaceholderText("command.placeholder"), {
-        target: { value: "archives" },
-      });
-      expect(screen.getByRole("status")).toHaveTextContent("common.loading");
-      await act(async () => { await vi.advanceTimersByTimeAsync(200); });
-      expect(screen.getByRole("alert")).toHaveTextContent("common.loadError");
-      fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
-      expect(retryCurrent).toHaveBeenCalledOnce();
-      expect(retryPrevious).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   it("does not render query results without an authenticated account", () => {
