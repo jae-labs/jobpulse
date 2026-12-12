@@ -96,6 +96,12 @@ def _persist_catalog_batch(supabase: Any, payloads: list[dict[str, Any]], identi
     ).execute()
 
 
+def _description_rank(item: dict[str, Any]) -> int:
+    if has_description_body(item["description"]):
+        return 2
+    return int(item.get("_verified_short_detail") is True)
+
+
 def save_jobs_batch(jobs: list[dict[str, Any]], *, enrich: bool = True) -> int:
     """Validate, enrich, persist, and embed shared vacancy facts."""
     measure_quality(jobs)
@@ -176,14 +182,13 @@ def save_jobs_batch(jobs: list[dict[str, Any]], *, enrich: bool = True) -> int:
             }
         )
 
-    # Deduplicate within the batch without losing a hydrated body to a later stub
-    # to prevent PostgreSQL 21000 "ON CONFLICT DO UPDATE command cannot affect row a second time"
+    # Keep one row per key, with the latest listing metadata and the best published body.
     unique_payloads: dict[str, dict[str, Any]] = {}
     for item in valid_payloads:
         previous = unique_payloads.get(item["dedupe_key"])
-        if previous and has_description_body(previous["description"]) and not has_description_body(item["description"]):
+        if previous and _description_rank(previous) > _description_rank(item):
             item["description"] = previous["description"]
-            item["_verified_short_detail"] = False
+            item["_verified_short_detail"] = previous["_verified_short_detail"]
         unique_payloads[item["dedupe_key"]] = item
     payloads_to_save = list(unique_payloads.values())
 
