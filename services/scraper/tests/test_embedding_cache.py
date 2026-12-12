@@ -105,6 +105,45 @@ def test_document_cache_batches_unique_inputs(monkeypatch: pytest.MonkeyPatch) -
     assert model.encode.call_args.kwargs["normalize_embeddings"] is True
 
 
+@pytest.mark.parametrize(
+    "invalid_vector",
+    [
+        pytest.param([1.0] * 383, id="wrong-dimension"),
+        pytest.param([float("inf")] + [0.0] * 383, id="not-finite"),
+        pytest.param([0.0] * 384, id="zero-vector"),
+    ],
+)
+def test_invalid_embedding_batch_retries_without_polluting_cached_vectors(
+    monkeypatch: pytest.MonkeyPatch, invalid_vector: list[float]
+) -> None:
+    monkeypatch.setattr(scoring, "_document_chunks", lambda _model, document: [document])
+    monkeypatch.setattr(scoring, "_DOCUMENT_EMB_CACHE", OrderedDict())
+    first_vector = [1.0, 0.0, 0.0] + [0.0] * 381
+    second_vector = [0.0, 1.0, 0.0] + [0.0] * 381
+    third_vector = [0.0, 0.0, 1.0] + [0.0] * 381
+    model = Mock()
+    model.encode.side_effect = [
+        SimpleNamespace(tolist=lambda: [first_vector]),
+        SimpleNamespace(tolist=lambda: [second_vector, invalid_vector]),
+        SimpleNamespace(tolist=lambda: [third_vector, second_vector]),
+    ]
+    monkeypatch.setattr(scoring, "get_semantic_model", lambda: model)
+
+    assert scoring.encode_documents(["cached"]) == [first_vector]
+    assert scoring.encode_documents(["cached", "second", "third"]) is None
+    assert scoring.encode_documents(["cached"]) == [first_vector]
+    assert scoring.encode_documents(["third", "cached", "second"]) == [
+        third_vector,
+        first_vector,
+        second_vector,
+    ]
+    assert [call.args[0] for call in model.encode.call_args_list] == [
+        ["cached"],
+        ["second", "third"],
+        ["third", "second"],
+    ]
+
+
 def test_document_cache_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(scoring, "_document_chunks", lambda _model, document: [document])
     model = Mock()
