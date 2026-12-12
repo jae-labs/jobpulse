@@ -203,7 +203,6 @@ jobs:
       - name: Rebuild schema and verify all database behavior
         run: |
           supabase start --exclude studio
-          supabase db reset --local
           supabase db lint --local
           node scripts/test-database.mjs
           node scripts/test-crawl-concurrency.mjs
