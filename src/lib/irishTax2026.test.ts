@@ -45,4 +45,31 @@ describe('calculateIrishTax2026', () => {
     }).annualNetPay);
   });
 
+  it('keeps non-cash benefits and stock gains in their distinct annual totals', () => {
+    const inputs = {
+      ...DEFAULT_TAX_INPUTS,
+      employmentIncome: 60_000,
+      bonus: 4_000,
+      otherIncome: 3_000,
+      rentalIncome: 6_000,
+      pensionContribution: 2_400,
+    };
+    const baseline = calculateIrishTax2026(inputs);
+    const benefits = 2_400;
+    const withBenefits = calculateIrishTax2026({ ...inputs, taxableBenefits: benefits });
+
+    expect(withBenefits.cashIncome).toBe(baseline.cashIncome);
+    expect(withBenefits.taxableIncome - baseline.taxableIncome).toBe(benefits);
+    expect(withBenefits.annualNetPay).toBeLessThan(baseline.annualNetPay);
+
+    const gains = 7_000;
+    const withGains = calculateIrishTax2026({ ...inputs, taxableBenefits: benefits, stockGains: gains });
+    expect(withGains.cashIncome - withBenefits.cashIncome).toBe(gains);
+    expect(withGains.taxableIncome).toBe(withBenefits.taxableIncome);
+    expect(withGains.incomeTax).toBe(withBenefits.incomeTax);
+    expect(withGains.usc).toBe(withBenefits.usc);
+    expect(withGains.cgt).toBeGreaterThan(withBenefits.cgt);
+    expect(withGains.annualNetPay - withBenefits.annualNetPay).toBeCloseTo(gains - (withGains.cgt - withBenefits.cgt));
+  });
+
 });
