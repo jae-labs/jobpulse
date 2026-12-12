@@ -5,7 +5,7 @@ import JobsMapView from './JobsMapView';
 vi.mock('./JobsMapCanvas', () => ({ default: () => <div /> }));
 vi.mock('./mapUtils', () => ({ pinKey: (pin: { longitude: number; latitude: number }) => `${pin.longitude}:${pin.latitude}` }));
 
-const state = vi.hoisted(() => ({ fetching: false, error: false, previewError: false, multiplePlaces: false, pageError: false, page: vi.fn() }));
+const state = vi.hoisted(() => ({ fetching: false, error: false, previewError: false, previewFetching: false, previewEmpty: false, multiplePlaces: false, pageError: false, pageFetching: false, pageEmpty: false, page: vi.fn() }));
 const example = { id: 42, title: 'Example Role', company: 'Example Company', location: 'Dublin, Ireland' };
 vi.mock('../../hooks/useQueries', () => ({
   useJobMapQuery: () => ({ isPending: false, isFetching: state.fetching, isError: state.error, refetch: vi.fn(),
@@ -14,18 +14,22 @@ vi.mock('../../hooks/useQueries', () => ({
         title: 'Example Role', company: 'Example Company', sector: 'Example Sector', precision: 'company_office' }], pins: [{ latitude: 53.35, longitude: -6.26,
       count: 10, job_ids: [42], title: 'Example Role', company: 'Example Company', sector: 'Example Sector', precision: 'city' }] },
   }),
-  useJobMapPreviewQuery: () => ({ isPending: false, isFetching: false, isError: state.previewError, refetch: vi.fn(), data: state.multiplePlaces ? [example, { ...example, id: 43, location: 'Galway, Ireland' }] : [example] }),
+  useJobMapPreviewQuery: () => ({ isPending: false, isFetching: state.previewFetching, isError: state.previewError, refetch: vi.fn(), data: state.previewEmpty ? [] : state.multiplePlaces ? [example, { ...example, id: 43, location: 'Galway, Ireland' }] : [example] }),
   useJobsPageQuery: (...args: unknown[]) => {
     state.page(...args);
-    return { isPending: false, isFetching: false, isError: state.pageError, refetch: vi.fn(), data: { total: 42, items: [example] } };
+    return { isPending: false, isFetching: state.pageFetching, isError: state.pageError, refetch: vi.fn(), data: state.pageEmpty ? { total: 0, items: [] } : { total: 42, items: [example] } };
   },
 }));
 beforeEach(() => {
   state.fetching = false;
   state.error = false;
   state.previewError = false;
+  state.previewFetching = false;
+  state.previewEmpty = false;
   state.multiplePlaces = false;
   state.pageError = false;
+  state.pageFetching = false;
+  state.pageEmpty = false;
   state.page.mockClear();
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
@@ -88,6 +92,35 @@ describe('verified job map', () => {
     expect(state.page).toHaveBeenLastCalledWith('synthetic-user', expect.objectContaining({ offset: 20 }), true);
     fireEvent.click(screen.getByRole('button', { name: 'Close location jobs' }));
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+  });
+  it.each(['preview', 'page'] as const)('does not announce an empty %s while refreshing cached empty results', (mode) => {
+    const props = { userId: 'synthetic-user', filters: {}, onSelectJob: vi.fn() };
+    const { rerender } = render(<JobsMapView {...props} />);
+    openGroup();
+    if (mode === 'page') fireEvent.click(screen.getByRole('button', { name: 'Browse all jobs in Dublin, Ireland' }));
+
+    const emptyMessage = 'No jobs match your filters at this location.';
+    const zeroCount = mode === 'page' ? '0 jobs at this location match your filters' : 'Showing 0 examples from this group of 10 jobs.';
+    const empty = mode === 'page' ? 'pageEmpty' : 'previewEmpty';
+    const fetching = mode === 'page' ? 'pageFetching' : 'previewFetching';
+    state[empty] = true;
+    state[fetching] = true;
+    rerender(<JobsMapView {...props} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Loading jobs…');
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    expect(screen.queryByText(zeroCount)).not.toBeInTheDocument();
+
+    state[fetching] = false;
+    rerender(<JobsMapView {...props} />);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByText(emptyMessage)).toBeVisible();
+    expect(screen.getByText(zeroCount)).toBeVisible();
+
+    state[empty] = false;
+    state[fetching] = true;
+    rerender(<JobsMapView {...props} />);
+    expect(screen.queryByText(emptyMessage)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Example Role at Example Company/ })).toBeVisible();
   });
   it('hides stale location results and exposes retry after a jobs query failure', () => {
     const filters = {};

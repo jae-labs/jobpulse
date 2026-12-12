@@ -29,6 +29,8 @@ export default function JobsMapLocationPanel({ pin, userId, filters, onSelectJob
   const locations = [...new Set((previews.data ?? []).map((job) => job.location))].filter((place) => place && place.length <= 80);
   const active = location ? page : previews;
   const jobs = active.isError ? [] : location ? page.data?.items ?? [] : previews.data ?? [];
+  const loadingJobs = active.isPending || active.isFetching;
+  const showResultCount = !loadingJobs || jobs.length > 0;
   return <aside className="job-map-browser rounded-ds-card border border-ds-border bg-ds-panel" aria-label={t('jobs.mapBrowseTitle')}>
     <div className="flex items-start justify-between gap-3 border-b border-ds-border p-3">
       <div>
@@ -38,19 +40,19 @@ export default function JobsMapLocationPanel({ pin, userId, filters, onSelectJob
       <Button variant="ghost" size="sm" onClick={onClose} aria-label={t('jobs.mapCloseBrowser')}><X className="size-4" /></Button>
     </div>
     <div ref={content} className="job-map-browser-content p-3">
-      {active.isPending || active.isFetching ? <p role="status" className="text-xs text-ds-text-muted">{t('jobs.mapLoadingJobs')}</p> : null}
+      {loadingJobs ? <p role="status" className="text-xs text-ds-text-muted">{t('jobs.mapLoadingJobs')}</p> : null}
       {active.isError ? <div role="alert"><p>{t('jobs.mapJobsError')}</p><Button variant="secondary" onClick={() => void active.refetch()}>{t('common.retry')}</Button></div> : null}
-      {!location && !previews.isError && previews.data ? <>
+      {!location && !previews.isError && previews.data && showResultCount ? <>
         <p className="mb-3 text-xs text-ds-text-muted">{t('jobs.mapSampleJobs', { count: previews.data.length, total: formatNumber(pin.count, i18n.language) })}</p>
         <div className="mb-3 flex flex-col gap-2">{locations.map((place) => <Button key={place} variant="secondary" size="sm" onClick={() => { if (onSelectLocation) onSelectLocation(place); else { setLocation(place); setOffset(0); } }}>{t('jobs.mapBrowseLocation', { location: place })}</Button>)}</div>
       </> : null}
-      {location && !page.isError && page.data ? <p className="mb-3 text-xs text-ds-text-muted">{t('jobs.mapLocationTotal', { count: page.data.total, countLabel: formatNumber(page.data.total, i18n.language) })}</p> : null}
+      {location && !page.isError && page.data && showResultCount ? <p className="mb-3 text-xs text-ds-text-muted">{t('jobs.mapLocationTotal', { count: page.data.total, countLabel: formatNumber(page.data.total, i18n.language) })}</p> : null}
       <div className="flex flex-col gap-2">{jobs.map((job) => <button key={job.id} type="button" onClick={() => onSelectJob(job.id)} aria-label={t('jobs.mapOpenRole', { role: job.title, company: job.company, location: job.location })} className="job-map-job rounded-ds-control border border-ds-border p-3 text-left hover:bg-ds-hover">
         <span className="block text-sm font-medium text-ds-text-primary">{job.title}</span>
         <span className="mt-1 block text-xs text-ds-text-secondary">{job.company}</span>
         <span className="mt-1 block text-xs text-ds-text-muted">{job.location}</span>
       </button>)}</div>
-      {!active.isPending && !active.isError && !jobs.length ? <p className="text-xs text-ds-text-muted">{t('jobs.mapNoJobs')}</p> : null}
+      {!loadingJobs && !active.isError && !jobs.length ? <p className="text-xs text-ds-text-muted">{t('jobs.mapNoJobs')}</p> : null}
     </div>
     {location && !page.isError && page.data ? <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ds-border p-3">
       <Button variant="secondary" size="sm" disabled={offset === 0 || page.isFetching} onClick={() => setOffset(Math.max(0, offset - 20))}>{t('jobs.mapPrevious')}</Button>
