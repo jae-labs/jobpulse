@@ -81,9 +81,9 @@ Additional gates:
 | Shared design system | `packages/ui/src/index.ts`, `packages/ui/src/tokens.css`; read [package agent rules](packages/ui/AGENTS.md) and [design guide](packages/ui/DESIGN.md) before edits |
 | Server state | `src/hooks/useQueries.ts`, domain query hooks, `src/lib/queryKeys.ts` |
 | Profiles and scoring | `src/lib/userProfile.ts`, `src/lib/defaultProfile.ts`, `src/components/profile/` |
-| Localization | `src/lib/i18n.ts`, `src/locales/{en,pt-BR}/translation.json` |
+| Localization | `src/lib/i18n.ts`, [`en`](src/locales/en/translation.json) and [`pt-BR`](src/locales/pt-BR/translation.json) translations |
 | Database | `supabase/migrations/`, `supabase/config.toml`; generated models in `src/types/database.types.ts` and `services/scraper/src/jobpulse_scraper/database/models.py` |
-| Scraper | `services/scraper/app.py`, `services/scraper/src/jobpulse_scraper/{config,scrapers,pipeline,engine,database,network,runtime,server}/` |
+| Scraper | `services/scraper/app.py`; packages: [`config`](services/scraper/src/jobpulse_scraper/config/), [`scrapers`](services/scraper/src/jobpulse_scraper/scrapers/), [`pipeline`](services/scraper/src/jobpulse_scraper/pipeline/), [`engine`](services/scraper/src/jobpulse_scraper/engine/), [`database`](services/scraper/src/jobpulse_scraper/database/), [`network`](services/scraper/src/jobpulse_scraper/network/), [`runtime`](services/scraper/src/jobpulse_scraper/runtime/), [`server`](services/scraper/src/jobpulse_scraper/server/) |
 
 Pipeline statuses are `new`, `applied`, `interviewing`, `rejected`, `not_interested`.
 Saved is the independent owner-only `is_saved` bookmark, not a stage.
