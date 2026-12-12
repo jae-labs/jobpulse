@@ -5,6 +5,7 @@ import pytest
 from jobpulse_scraper.scrapers.parsers.lidl import parse_lidl_payload
 from jobpulse_scraper.scrapers.parsers.personio import parse_personio_xml
 from jobpulse_scraper.scrapers.parsers.sitemap import _locs, _microdata_opportunity
+from jobpulse_scraper.scrapers.parsers.workable import parse_workable_payload
 
 
 def test_lidl_keeps_the_first_valid_url_and_reports_only_supplied_location_and_contract():
@@ -99,3 +100,20 @@ def test_sitemap_reports_location_and_salary_from_published_microdata():
     assert row["location"] == "Galway, Ireland"
     assert row["url"] == url
     assert row["salary_text"] == "€60,000 - €75,000 annual"
+
+
+def test_workable_skips_missing_posting_codes_without_losing_valid_jobs():
+    jobs = [
+        {"title": "Missing reference", "city": "Dublin"},
+        {"title": "Research Coordinator", "city": "Galway", "shortcode": "  A123  "},
+        {"title": "Blank reference", "city": "Cork", "shortcode": "  "},
+        {"title": "Null reference", "city": "Waterford", "shortcode": None},
+        {"title": "Data Steward", "city": "Maynooth", "shortcode": "B456"},
+        {"title": "Repeated Research Coordinator", "city": "Galway", "shortcode": "A123"},
+    ]
+    rows = parse_workable_payload("Example Workshop", "synthetic-workshop", {"jobs": jobs})
+
+    assert [(row["title"], row["external_id"], row["url"]) for row in rows] == [
+        ("Research Coordinator", "A123", "https://apply.workable.com/synthetic-workshop/j/A123/"),
+        ("Data Steward", "B456", "https://apply.workable.com/synthetic-workshop/j/B456/"),
+    ]

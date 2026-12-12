@@ -51,6 +51,8 @@ def parse_workable_payload(employer_name: str, account: str, data: object) -> li
         if not is_explicit_ireland_location(location):
             continue
         shortcode = str(job.get("shortcode") or "").strip()
+        if not shortcode:
+            continue
         job_url = f"https://apply.workable.com/{account}/j/{shortcode}/"
         if job_url in seen_urls:
             continue
