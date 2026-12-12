@@ -304,6 +304,35 @@ describe('ProfileView', () => {
     expect(screen.queryByText(i18n.t('profile.autoSaveError'))).not.toBeInTheDocument();
   });
 
+  it('flushes the latest pending profile edit once when leaving the page', async () => {
+    vi.useFakeTimers();
+    let finishFirst!: (result: { success: boolean }) => void;
+    const first = new Promise<{ success: boolean }>((resolve) => { finishFirst = resolve; });
+    const save = vi.fn().mockReturnValueOnce(first).mockResolvedValueOnce({ success: true });
+    const view = renderProfileView({ onSaveProfile: save });
+    const roleInput = screen.getByDisplayValue('Lead Cloud Architect');
+
+    fireEvent.change(roleInput, { target: { value: 'Example Researcher' } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ current_role: 'Example Researcher' })
+    );
+
+    fireEvent.change(roleInput, { target: { value: 'Example Research Lead' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'First Name' }), { target: { value: 'Jordan' } });
+    view.unmount();
+    expect(save).toHaveBeenCalledTimes(1);
+
+    await act(async () => { finishFirst({ success: true }); });
+    expect(save).toHaveBeenNthCalledWith(2, expect.objectContaining({
+      current_role: 'Example Research Lead',
+      first_name: 'Jordan',
+    }));
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
   it('autosaves the latest qualifications together without dropping existing tags', async () => {
     vi.useFakeTimers();
     const save = vi.fn().mockResolvedValue({ success: true });
