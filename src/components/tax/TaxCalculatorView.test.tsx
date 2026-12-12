@@ -10,6 +10,13 @@ function takeHomeRow() {
   return within(screen.getByRole('table')).getByRole('row', { name: new RegExp(i18n.t('tax.takeHome'), 'i') });
 }
 
+function slider(key: string) {
+  // A label can also include a hint button and the displayed amount.
+  const label = screen.getByText(i18n.t(key)).closest('label');
+  if (!label) throw new Error('Expected the slider to have a visible label');
+  return within(label).getByRole('slider');
+}
+
 describe('TaxCalculatorView', () => {
   it('updates annual and monthly take-home from the gross income control', () => {
     render(<TaxCalculatorView />);
@@ -42,6 +49,50 @@ describe('TaxCalculatorView', () => {
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'marriedSeparate' } });
     expect(partner()).not.toBeInTheDocument();
     expect(screen.queryByText(i18n.t('tax.householdTakeHome'))).not.toBeInTheDocument();
+  });
+
+  it('keeps monthly benefit and pension controls in sync with the annual breakdown', () => {
+    render(<TaxCalculatorView />);
+    for (const [key, value] of [
+      ['tax.bonus', '5000'],
+      ['tax.taxableBenefitsMonthly', '250'],
+      ['tax.otherIncome', '3000'],
+      ['tax.rentalIncome', '6000'],
+      ['tax.age', '45'],
+      ['tax.pensionContribution', '1600'],
+    ]) {
+      fireEvent.change(slider(key), { target: { value } });
+    }
+    const expected = calculateIrishTax2026({ ...DEFAULT_TAX_INPUTS,
+      bonus: 5_000, taxableBenefits: 3_000, otherIncome: 3_000,
+      rentalIncome: 6_000, age: 45, pensionContribution: 19_200,
+    });
+    const table = within(screen.getByRole('table'));
+    const cash = table.getByRole('row', { name: new RegExp(i18n.t('tax.cashIncome'), 'i') });
+    expect(within(cash).getByText(euro.format(expected.cashIncome))).toBeInTheDocument();
+    expect(within(takeHomeRow()).getByText(euro.format(expected.annualNetPay))).toBeInTheDocument();
+    expect(within(takeHomeRow()).getByText(euro.format(expected.annualNetPay / 12))).toBeInTheDocument();
+  });
+
+  it('updates joint take-home when partner PAYE status and pension inputs change', () => {
+    render(<TaxCalculatorView />);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'marriedJoint' } });
+    fireEvent.change(slider('tax.partnerIncome'), { target: { value: '54000' } });
+    fireEvent.change(slider('tax.partnerAge'), { target: { value: '46' } });
+    fireEvent.change(slider('tax.partnerPensionContribution'), { target: { value: '1200' } });
+    const before = calculateIrishTax2026({ ...DEFAULT_TAX_INPUTS,
+      filingStatus: 'marriedJoint', partnerEmploymentIncome: 54_000, partnerAge: 46,
+      partnerPensionContribution: 14_400,
+    });
+    expect(within(takeHomeRow()).getByText(euro.format(before.annualNetPay))).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('checkbox', { name: i18n.t('tax.partnerPaye') }));
+    const after = calculateIrishTax2026({ ...DEFAULT_TAX_INPUTS,
+      filingStatus: 'marriedJoint', partnerEmploymentIncome: 54_000, partnerAge: 46,
+      partnerPensionContribution: 14_400, partnerPaye: false,
+    });
+    expect(after.annualNetPay).not.toBe(before.annualNetPay);
+    expect(within(takeHomeRow()).getByText(euro.format(after.annualNetPay))).toBeInTheDocument();
   });
 
   it('locks contractor benefits to the permanent package and restores custom values when unlocked', () => {

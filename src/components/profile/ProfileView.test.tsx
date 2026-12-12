@@ -304,6 +304,63 @@ describe('ProfileView', () => {
     expect(screen.queryByText(i18n.t('profile.autoSaveError'))).not.toBeInTheDocument();
   });
 
+  it('autosaves the latest qualifications together without dropping existing tags', async () => {
+    vi.useFakeTimers();
+    const save = vi.fn().mockResolvedValue({ success: true });
+    renderProfileView({ onSaveProfile: save });
+    const text = (key: string) => screen.getByRole('textbox', { name: i18n.t(key) });
+    const addTag = (key: string, value: string) => {
+      const field = text(key);
+      fireEvent.change(field, { target: { value } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+    };
+
+    fireEvent.change(text('profile.qualifications.summaryTitle'), { target: { value: 'Example research profile' } });
+    fireEvent.change(text('profile.qualifications.education'), { target: { value: 'Example technical diploma' } });
+    addTag('profile.qualifications.certifications', 'Example certificate');
+    addTag('profile.qualifications.languages', 'French');
+    expect(save).not.toHaveBeenCalled();
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      summary: 'Example research profile',
+      education: 'Example technical diploma',
+      certifications: mockProfile.certifications + ', Example certificate',
+      languages: [...(mockProfile.languages ?? []), 'French'],
+    }));
+  });
+
+  it('stores numeric salary and updated search preferences while presenting a formatted salary', async () => {
+    vi.useFakeTimers();
+    const save = vi.fn().mockResolvedValue({ success: true });
+    renderProfileView({ onSaveProfile: save });
+    for (const [label, value] of [
+      ['profile.target.roleTitles', 'Example Analyst'],
+      ['profile.target.locations', 'Example City'],
+    ]) {
+      const field = screen.getByRole('textbox', { name: i18n.t(label) });
+      fireEvent.change(field, { target: { value } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+    }
+    const employment = screen.getByRole('combobox', { name: i18n.t('profile.target.employmentType') });
+    fireEvent.change(employment, { target: { value: 'Open to all' } });
+    const salary = screen.getByRole('textbox', { name: i18n.t('profile.target.minimumSalary') });
+    expect(salary).toHaveValue('110,000');
+    fireEvent.focus(salary);
+    expect(salary).toHaveValue('110000');
+    fireEvent.change(salary, { target: { value: '€125,000' } });
+    fireEvent.blur(salary);
+    expect(salary).toHaveValue('125,000');
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    expect(save).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      target_roles: [...(mockProfile.target_roles ?? []), 'Example Analyst'],
+      target_locations: [...(mockProfile.target_locations ?? []), 'Example City'],
+      employment: 'Open to all',
+      salary_min: 125_000,
+    }));
+  });
+
   it('removes only the selected work mode and saves that preference once', async () => {
     vi.useFakeTimers();
     const handleSave = vi.fn().mockResolvedValue({ success: true });
