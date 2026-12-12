@@ -110,7 +110,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | CI job | Name | Verification |
 | --- | --- | --- |
 | `changes` | Detect changes | Classify changed paths to skip unaffected heavy jobs on PRs |
-| `meta-check` | Repo Hygiene & Secrets | Changed Markdown lint, dotenv-linter, and Gitleaks history scan |
+| `meta-check` | Repo Hygiene & Secrets | Changed Markdown lint, documentation links and contracts when frontend checks do not run, dotenv-linter, and Gitleaks history scan |
 | `check` | Code Quality & Build Check | Frontend lint, typecheck, unit/browser tests, and production build |
 | `tenant-isolation` | Tenant Isolation Guardrails | Local Supabase schema reset, lint, database & concurrency tests, type parity, and account deletion isolation |
 | `migration-rehearsal` | Migration Upgrade Rehearsal | Forward migration rehearsal on synthetic data (PRs) |

@@ -20,6 +20,7 @@ jobs:
       contents: read
     outputs:
       frontend: ${{ steps.detect.outputs.frontend }}
+      docs: ${{ steps.detect.outputs.docs }}
       scraper: ${{ steps.detect.outputs.scraper }}
       tenant: ${{ steps.detect.outputs.tenant }}
       migrations: ${{ steps.detect.outputs.migrations }}
@@ -39,20 +40,21 @@ jobs:
         run: |
           set -euo pipefail
           python3 - "$EVENT_NAME" "$BASE_SHA" >> "$GITHUB_OUTPUT" <<'PY'
-          import re, subprocess, sys
+          import os, re, subprocess, sys
           event_name, base_sha = sys.argv[1], sys.argv[2]
 
           if event_name != "pull_request" or not re.fullmatch(r"[0-9a-f]{40}", base_sha):
-              for k in ("frontend", "scraper", "tenant", "migrations"):
+              for k in ("frontend", "docs", "scraper", "tenant", "migrations"):
                   print(f"{k}=true")
               sys.exit(0)
 
-          files = [f for f in subprocess.check_output(
-              ["git", "diff", "--name-only", f"{base_sha}...HEAD"], text=True
-          ).splitlines() if f]
+          # Keep literal paths and classify both the old and new sides of a rename.
+          files = [os.fsdecode(path) for path in subprocess.check_output(
+              ["git", "diff", "--name-only", "-z", "--no-renames", f"{base_sha}...HEAD"]
+          ).split(b"\0") if path]
 
           if not files or ".github/workflows/ci.yml" in files:
-              for k in ("frontend", "scraper", "tenant", "migrations"):
+              for k in ("frontend", "docs", "scraper", "tenant", "migrations"):
                   print(f"{k}=true")
               sys.exit(0)
 
@@ -60,6 +62,7 @@ jobs:
               r"^(src/|packages/|shared/|public/|scripts/|index\.html$|package\.json$|"
               r"pnpm-.*\.yaml$|tsconfig.*\.json$|vite\.config\.ts$|\.oxlintrc\.json$|\.nvmrc$)"
           )
+          docs_re = re.compile(r"^(?:(?:README|AGENTS)\.md|(?:docs|packages/ui|services/scraper)/[\s\S]*\.md)\Z")
           scraper_re = re.compile(r"^(services/scraper/|shared/|Makefile$)")
           tenant_re = re.compile(
               r"^(supabase/|src/|packages/|shared/|services/scraper/|scripts/|package\.json$|pnpm-lock\.yaml$)"
@@ -67,6 +70,7 @@ jobs:
           migrations_re = re.compile(r"^(supabase/migrations/|scripts/test-migration-upgrade\.mjs$)")
 
           print(f"frontend={'true' if any(frontend_re.match(f) for f in files) else 'false'}")
+          print(f"docs={'true' if any(docs_re.match(f) for f in files) else 'false'}")
           print(f"scraper={'true' if any(scraper_re.match(f) for f in files) else 'false'}")
           print(f"tenant={'true' if any(tenant_re.match(f) for f in files) else 'false'}")
           print(f"migrations={'true' if any(migrations_re.match(f) for f in files) else 'false'}")
@@ -74,6 +78,7 @@ jobs:
 
   meta-check:
     name: Repo Hygiene & Secrets
+    needs: [changes]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -106,10 +111,21 @@ jobs:
           fi
           npx --yes --package markdownlint-cli2@0.18.1 -- markdownlint-cli2 --no-globs -- "${files[@]}"
 
+      - name: Set up pnpm for documentation validation
+        if: needs.changes.outputs.docs == 'true' && needs.changes.outputs.frontend != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: ".nvmrc"
+          cache: ${{ needs.changes.outputs.docs == 'true' && needs.changes.outputs.frontend != 'true' && 'pnpm' || '' }}
+
+      - name: Validate documentation links and contracts
+        if: needs.changes.outputs.docs == 'true' && needs.changes.outputs.frontend != 'true'
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
+          node scripts/check-doc-links.mjs
 
       - name: Check committed dotenv examples
         run: |
