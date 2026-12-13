@@ -26,7 +26,15 @@ describe('telemetry privacy', () => {
         { filename: 'https://example.test/users/' + privateValue, function: privateValue },
       ] } }] },
     };
-    const clean = sanitizeErrorEvent(event);
+    initSentry('https://fake@o123.ingest.sentry.io/456');
+    const options = vi.mocked(Sentry.init).mock.calls[0][0];
+    expect(options?.replaysSessionSampleRate).toBe(0);
+    expect(options?.replaysOnErrorSampleRate).toBe(0);
+    expect(options?.beforeBreadcrumb?.({ message: privateValue }, {})).toBeNull();
+    expect(options?.beforeSendTransaction?.({} as Parameters<NonNullable<typeof options.beforeSendTransaction>>[0], {})).toBeNull();
+    expect(options?.beforeSend).toBeDefined();
+    const clean = options!.beforeSend!(event, {}) as Sentry.ErrorEvent;
+    expect(clean).toEqual(sanitizeErrorEvent(event));
     expect(JSON.stringify(clean)).not.toContain(privateValue);
     expect(clean.exception?.values?.[0]?.stacktrace?.frames?.[0]).toEqual({ filename: 'assets/index-abc.js', lineno: 12, colno: undefined, in_app: undefined });
     expect(clean.request).toBeUndefined(); expect(clean.user).toBeUndefined();
