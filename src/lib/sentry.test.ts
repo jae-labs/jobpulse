@@ -31,7 +31,7 @@ describe('telemetry privacy', () => {
     expect(options?.replaysSessionSampleRate).toBe(0);
     expect(options?.replaysOnErrorSampleRate).toBe(0);
     expect(options?.beforeBreadcrumb?.({ message: privateValue }, {})).toBeNull();
-    expect(options?.beforeSendTransaction?.({} as Sentry.TransactionEvent, {})).toBeNull();
+    expect(options?.beforeSendTransaction?.({} as Parameters<NonNullable<typeof options.beforeSendTransaction>>[0], {})).toBeNull();
     expect(options?.beforeSend).toBeDefined();
     const clean = options!.beforeSend!(event, {}) as Sentry.ErrorEvent;
     expect(clean).toEqual(sanitizeErrorEvent(event));
