@@ -60,6 +60,7 @@ describe('logger', () => {
 describe('global rejection handling', () => {
   it('reports the reason and a fallback for nullish reasons once each', async () => {
     vi.resetModules();
+    // Isolate listeners registered by the earlier window error test.
     const logger = await import('./logger');
     const add = vi.spyOn(window, 'addEventListener');
     const reporter = vi.fn();
