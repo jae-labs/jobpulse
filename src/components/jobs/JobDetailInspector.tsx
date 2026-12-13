@@ -13,13 +13,13 @@ import type { Job, JobStatus } from '../../types/job';
 import SavedJobButton from './SavedJobButton';
 import IgnoredJobButton from './IgnoredJobButton';
 import { StatusPill, MatchScoreBadge } from '../ui/StatusPill';
-import { useJobByIdQuery } from '../../hooks/useQueries';
-import { formatJobDescription } from '../../lib/formatDescription';
-import { formatCompactSalary } from '../../lib/formatSalary';
+import { useJobByIdQuery } from '../../hooks/use-queries';
+import { formatJobDescription } from '../../lib/format-description';
+import { formatCompactSalary } from '../../lib/format-salary';
 import { cn } from '@jae-labs/ui';
 import { toSafeHttpUrl } from '../../lib/utils';
 import { useTranslation } from 'react-i18next';
-import { effectiveAvailability } from '../../lib/jobAvailability';
+import { effectiveAvailability } from '../../lib/job-availability';
 import { formatDate } from '../../lib/i18n';
 import { Button, EmptyState, Tooltip } from '@jae-labs/ui';
 

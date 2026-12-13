@@ -57,7 +57,7 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({ active, payload, label, o
   return null;
 };
 
-import { getCachedCssVar } from '../../lib/chartTheme';
+import { getCachedCssVar } from '../../lib/chart-theme';
 
 const RelevanceDistributionChartComponent: React.FC<RelevanceDistributionChartProps> = ({
   distribution,

@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@jae-labs/ui";
 import { formatNumber } from "../../lib/i18n";
-import { useScoringStateQuery } from "../../hooks/useQueries";
+import { useScoringStateQuery } from "../../hooks/use-queries";
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { resumeProfileMatching } from '../../lib/userProfile';
+import { resumeProfileMatching } from '../../lib/user-profile';
 export function ScoringProgress({ userId }: { userId?: string }) {
   const { t, i18n } = useTranslation();
   const { data, isError, refetch } = useScoringStateQuery(userId);

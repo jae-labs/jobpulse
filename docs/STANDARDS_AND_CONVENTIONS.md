@@ -17,7 +17,7 @@ and refactors as well as bug fixes.
 
 ## 2. Server State & Data Fetching
 
-- **TanStack Query Only**: Manage server data via domain hooks exported through `src/hooks/useQueries.ts`. Do not use ad-hoc
+- **TanStack Query Only**: Manage server data via domain hooks exported through `src/hooks/use-queries.ts`. Do not use ad-hoc
   `useEffect` fetch loops.
 - **Account Lifetime**: Reset view state per UID. Tenant query and mutation functions check session identity before and after asynchronous operations through `withActiveUser`. Never retain tenant placeholder data across query keys.
 - **Cache Invalidation**: Mutations must invalidate query cache keys via the `queryKeys` factory.

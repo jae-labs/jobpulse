@@ -5,13 +5,13 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { Button } from '@jae-labs/ui';
 import type { JobMapPin } from '../../types/job';
-import { DEFAULT_MAP_STYLE, JOB_SOURCE, JOB_POINTS, JOB_HALO, jobMapPalette, styleJobBasemap } from './jobMapStyle';
+import { DEFAULT_MAP_STYLE, JOB_SOURCE, JOB_POINTS, JOB_HALO, jobMapPalette, styleJobBasemap } from './job-map-style';
 
 // Explicit Vite worker keeps runtime code on the site origin under production CSP.
 setWorkerUrl(workerUrl);
 const IRELAND: LngLatBoundsLike = [[-10.8, 51.3], [-5.3, 55.5]];
 // Square-root radius makes circle area reflect volume, with bounded extremes.
-import { pinKey } from './mapUtils';
+import { pinKey } from './map-utils';
 
 const POINT_RADIUS: ExpressionSpecification = ['min', 48, ['+', 4, ['*', 0.7, ['sqrt', ['max', 1, ['get', 'count']]]]]];
 const empty = () => ({ type: 'FeatureCollection' as const, features: [] });

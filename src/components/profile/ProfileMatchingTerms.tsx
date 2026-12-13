@@ -2,7 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@jae-labs/ui';
 import type { Profile } from '../../types/job';
-import { getMatchingTerms } from '../../lib/profileMatchingTerms';
+import { getMatchingTerms } from '../../lib/profile-matching-terms';
 import { TagChipInput } from './TagChipInput';
 
 interface ProfileMatchingTermsProps {

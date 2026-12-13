@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import JobsMapView from './JobsMapView';
 
 vi.mock('./JobsMapCanvas', () => ({ default: () => <div /> }));
-vi.mock('./mapUtils', () => ({ pinKey: (pin: { longitude: number; latitude: number }) => `${pin.longitude}:${pin.latitude}` }));
+vi.mock('./map-utils', () => ({ pinKey: (pin: { longitude: number; latitude: number }) => `${pin.longitude}:${pin.latitude}` }));
 
 const state = vi.hoisted(() => ({ fetching: false, error: false, previewError: false, multiplePlaces: false, pageError: false, page: vi.fn() }));
 const example = { id: 42, title: 'Example Role', company: 'Example Company', location: 'Dublin, Ireland' };
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useJobMapQuery: () => ({ isPending: false, isFetching: state.fetching, isError: state.error, refetch: vi.fn(),
     data: { total: 100, mapped: 90, in_view: 90, truncated: false, office_truncated: false,
       office_pins: [{ latitude: 53.34, longitude: -6.25, count: 1, job_ids: [42],

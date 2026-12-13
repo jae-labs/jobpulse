@@ -2,10 +2,10 @@ import React, { useMemo, useRef, useState } from 'react';
 import { Camera, User } from 'lucide-react';
 import { Button, Card, Select, TextField } from '@jae-labs/ui';
 import type { Profile } from '../../types/job';
-import { COUNTRY_CODES } from './profileConstants';
+import { COUNTRY_CODES } from './profile-constants';
 import { useTranslation } from 'react-i18next';
-import { useSaveAvatarMutation } from '../../hooks/useQueries';
-import { useAvatarUrl } from '../../hooks/useAvatarUrl';
+import { useSaveAvatarMutation } from '../../hooks/use-queries';
+import { useAvatarUrl } from '../../hooks/use-avatar-url';
 
 interface ProfileGeneralInfoProps {
   formData: Profile;

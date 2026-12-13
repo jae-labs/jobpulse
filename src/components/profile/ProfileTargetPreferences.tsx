@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Card, Select, TextField } from '@jae-labs/ui';
 import type { Profile } from '../../types/job';
-import { WORK_MODE_OPTIONS } from './profileConstants';
+import { WORK_MODE_OPTIONS } from './profile-constants';
 import { useTranslation } from 'react-i18next';
 import { TagChipInput } from './TagChipInput';
 

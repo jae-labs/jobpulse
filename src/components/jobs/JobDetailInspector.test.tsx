@@ -16,7 +16,7 @@ afterEach(() => {
   queryState.refetch.mockReset();
 });
 
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useUpdateJobSavedMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useUpdateJobStatusMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useJobByIdQuery: () => ({ data: queryState.data, isLoading: queryState.loading, isError: queryState.error, refetch: queryState.refetch }),

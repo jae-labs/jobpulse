@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PrivacyView } from './PrivacyView';
 
 const mutation = vi.hoisted(() => ({ isPending: false, isError: false, mutateAsync: vi.fn().mockResolvedValue(true) }));
-vi.mock('../../hooks/useQueries', () => ({ useExportAccountMutation: () => mutation }));
+vi.mock('../../hooks/use-queries', () => ({ useExportAccountMutation: () => mutation }));
 
 describe('PrivacyView', () => {
   beforeEach(() => { vi.clearAllMocks(); mutation.isPending = false; mutation.isError = false; });

@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MemberManagementView } from './MemberManagementView';
-import type { InvitationItem } from '../../hooks/useQueries';
+import type { InvitationItem } from '../../hooks/use-queries';
 
 const mockMutateAsync = vi.fn();
 const mockRevokeMutateAsync = vi.fn();
@@ -30,7 +30,7 @@ const mockInvitations: InvitationItem[] = [
   },
 ];
 
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useInvitationsQuery: directory.state,
   useCreateInvitationMutation: () => ({
     mutateAsync: mockMutateAsync,

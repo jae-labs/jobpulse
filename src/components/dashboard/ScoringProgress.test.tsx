@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScoringProgress } from './ScoringProgress';
 
 const mocks = vi.hoisted(() => ({ resume: vi.fn(), refetch: vi.fn() }));
-vi.mock('../../hooks/useQueries', () => ({ useScoringStateQuery: () => ({ data: { state: 'awaiting_embedding' }, isError: false, refetch: mocks.refetch }) }));
-vi.mock('../../lib/userProfile', () => ({ resumeProfileMatching: mocks.resume }));
+vi.mock('../../hooks/use-queries', () => ({ useScoringStateQuery: () => ({ data: { state: 'awaiting_embedding' }, isError: false, refetch: mocks.refetch }) }));
+vi.mock('../../lib/user-profile', () => ({ resumeProfileMatching: mocks.resume }));
 
 describe('matching setup recovery', () => {
   beforeEach(() => { vi.clearAllMocks(); mocks.refetch.mockResolvedValue(undefined); });

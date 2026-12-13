@@ -1,11 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ErrorBoundary } from './ErrorBoundary';
-import { reloadPage } from '../../lib/moduleLoadError';
+import { reloadPage } from '../../lib/module-load-error';
 import { lazy, Suspense } from 'react';
 
-vi.mock('../../lib/moduleLoadError', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../lib/moduleLoadError')>(),
+vi.mock('../../lib/module-load-error', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../lib/module-load-error')>(),
   reloadPage: vi.fn(),
 }));
 

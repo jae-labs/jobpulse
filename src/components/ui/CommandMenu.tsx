@@ -5,7 +5,7 @@ import type { Job } from '../../types/job';
 import { Button } from '@jae-labs/ui';
 import { StatusPill } from './StatusPill';
 import { useTranslation } from 'react-i18next';
-import { useJobsPageQuery } from '../../hooks/useQueries';
+import { useJobsPageQuery } from '../../hooks/use-queries';
 
 interface CommandMenuProps {
   isOpen: boolean;

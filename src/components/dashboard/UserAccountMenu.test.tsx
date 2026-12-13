@@ -2,7 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { UserAccountMenu } from './UserAccountMenu';
 
-vi.mock('../../hooks/useAvatarUrl', () => ({
+vi.mock('../../hooks/use-avatar-url', () => ({
   useAvatarUrl: () => null,
 }));
 

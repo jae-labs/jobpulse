@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Job, Profile, JobStatus, JobFilterStatus } from './types/job';
 import { DashboardSidebar } from './components/dashboard/DashboardSidebar';
-import { useWorkspaceArrowScroll } from './components/dashboard/useWorkspaceArrowScroll';
+import { useWorkspaceArrowScroll } from './components/dashboard/use-workspace-arrow-scroll';
 import { dashboardNavigation, getNavLabel, type DashboardTab } from './components/dashboard/navigation';
 import { DashboardBrand } from './components/dashboard/DashboardBrand';
 import { UserAccountMenu } from './components/dashboard/UserAccountMenu';
@@ -46,20 +46,20 @@ const CommandMenu = React.lazy(() =>
   import('./components/ui/CommandMenu').then((m) => ({ default: m.CommandMenu }))
 );
 import { supabase } from './lib/supabase';
-import { DEFAULT_PROFILE } from './lib/defaultProfile';
+import { DEFAULT_PROFILE } from './lib/default-profile';
 import { LoginView } from './components/auth/LoginView';
 import { AccessDeniedView } from './components/auth/AccessDeniedView';
-import { clearAppCache } from './lib/queryClient';
-import { useAuthSession } from './hooks/useAuthSession';
-import { useErrorDismissal } from './hooks/useErrorDismissal';
-import { useCommandMenuShortcut } from './hooks/useCommandMenuShortcut';
+import { clearAppCache } from './lib/query-client';
+import { useAuthSession } from './hooks/use-auth-session';
+import { useErrorDismissal } from './hooks/use-error-dismissal';
+import { useCommandMenuShortcut } from './hooks/use-command-menu-shortcut';
 import {
   useOverviewMetricsQuery,
   useProfileQuery,
   useUpdateJobStatusMutation,
   useSaveProfileMutation,
   useDeleteAccountMutation,
-} from './hooks/useQueries';
+} from './hooks/use-queries';
 
 const App: React.FC = () => {
   const auth = useAuthSession();

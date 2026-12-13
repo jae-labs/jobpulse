@@ -4,7 +4,7 @@ import { CommandMenu } from './CommandMenu';
 import type { Job } from '../../types/job';
 
 const query = vi.hoisted(() => vi.fn());
-vi.mock('../../hooks/useQueries', () => ({ useJobsPageQuery: query }));
+vi.mock('../../hooks/use-queries', () => ({ useJobsPageQuery: query }));
 
 describe('CommandMenu', () => {
   it('opens the in-app privacy page from the command palette', () => {

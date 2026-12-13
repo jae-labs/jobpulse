@@ -14,7 +14,7 @@ import type { TFunction } from 'i18next';
 import type { JobStatus } from '../../types/job';
 import { WidgetCard, Pill } from '@jae-labs/ui';
 import { formatNumber } from '../../lib/i18n';
-import { statusPillTone } from '../../lib/statusTone';
+import { statusPillTone } from '../../lib/status-tone';
 
 interface PipelineChartProps {
   counts: Record<string, number>;
@@ -94,7 +94,7 @@ const CustomTooltip = ({ active, payload, label, onSelectStatus, t }: CustomTool
   return null;
 };
 
-import { getCachedCssVar } from '../../lib/chartTheme';
+import { getCachedCssVar } from '../../lib/chart-theme';
 
 const PipelineChartComponent: React.FC<PipelineChartProps> = ({ counts, stageAverages, onSelectStatus }) => {
   const { t, i18n } = useTranslation();

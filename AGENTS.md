@@ -79,8 +79,8 @@ Additional gates:
 | App shell and navigation | `src/main.tsx`, `src/App.tsx`, `src/components/dashboard/navigation.ts` |
 | Views and charts | `src/components/`; detailed topology in [Components](docs/COMPONENTS.md) |
 | Shared design system | `packages/ui/src/index.ts`, `packages/ui/src/tokens.css`; read [package agent rules](packages/ui/AGENTS.md) and [design guide](packages/ui/DESIGN.md) before edits |
-| Server state | `src/hooks/useQueries.ts`, domain query hooks, `src/lib/queryKeys.ts` |
-| Profiles and scoring | `src/lib/userProfile.ts`, `src/lib/defaultProfile.ts`, `src/components/profile/` |
+| Server state | `src/hooks/use-queries.ts`, domain query hooks, `src/lib/query-keys.ts` |
+| Profiles and scoring | `src/lib/user-profile.ts`, `src/lib/default-profile.ts`, `src/components/profile/` |
 | Localization | `src/lib/i18n.ts`, [`en`](src/locales/en/translation.json) and [`pt-BR`](src/locales/pt-BR/translation.json) translations |
 | Database | `supabase/migrations/`, `supabase/config.toml`; generated models in `src/types/database.types.ts` and `services/scraper/src/jobpulse_scraper/database/models.py` |
 | Scraper | `services/scraper/app.py`; packages: [`config`](services/scraper/src/jobpulse_scraper/config/), [`scrapers`](services/scraper/src/jobpulse_scraper/scrapers/), [`pipeline`](services/scraper/src/jobpulse_scraper/pipeline/), [`engine`](services/scraper/src/jobpulse_scraper/engine/), [`database`](services/scraper/src/jobpulse_scraper/database/), [`network`](services/scraper/src/jobpulse_scraper/network/), [`runtime`](services/scraper/src/jobpulse_scraper/runtime/), [`server`](services/scraper/src/jobpulse_scraper/server/) |
@@ -119,12 +119,12 @@ retiring documentation.
 
 ## Make Changes Safely
 
-- Prefer small, focused diffs; keep `App.tsx` lean and manage server state via TanStack Query hooks in `src/hooks/useQueries.ts`.
+- Prefer small, focused diffs; keep `App.tsx` lean and manage server state via TanStack Query hooks in `src/hooks/use-queries.ts`.
 - Keep Supabase queries/mutations strongly typed via `src/types/database.types.ts` and `src/types/job.ts`.
 - Consume all user-facing copy via `useTranslation().t` and format dates/numbers via `formatDate`/`formatNumber`.
 - Never expose service-role or privileged backend credentials to frontend code; use only `VITE_SUPABASE_*` publishable keys.
 - Preserve accessibility, keyboard shortcuts (`Cmd+K`/`Ctrl+K`), and responsive layout; keep chart tooltips focused on labels/values without repeated "Click to view" hints.
-- Prevent forced reflows (`getCachedCssVar` in `src/lib/chartTheme.ts`), keep `isAnimationActive={false}` on multi-chart surfaces, and preserve `getCardRefCallback(id)` in virtualized lists.
+- Prevent forced reflows (`getCachedCssVar` in `src/lib/chart-theme.ts`), keep `isAnimationActive={false}` on multi-chart surfaces, and preserve `getCardRefCallback(id)` in virtualized lists.
 - Use semantic `--ds-*` tokens and `@jae-labs/ui` primitives for new UI; keep `packages/ui/` free of JobPulse domain imports, Supabase, routes, and translation hooks.
 
 ## Update Triggers
@@ -132,9 +132,9 @@ retiring documentation.
 - **Schema / RLS**: create a forward migration (`pnpm run db:migration <name>`), never edit applied migrations,
   sync TS and Python types (`make db-types` or `pnpm run db:types`), verify parity (`git diff src/types/database.types.ts services/scraper/src/jobpulse_scraper/database/models.py`
   and `pnpm run db:diff`), and apply pending versions on an existing developer DB with `supabase migration up --local` (never auto-reset).
-- **Queries / mutations**: update `src/hooks/useQueries.ts` and cache invalidation via `src/lib/queryKeys.ts`.
+- **Queries / mutations**: update `src/hooks/use-queries.ts` and cache invalidation via `src/lib/query-keys.ts`.
 - **Job models / pipeline stages**: update `src/types/job.ts`, `src/components/jobs/`, and charts together.
-- **Profile matching**: update `src/lib/defaultProfile.ts`, `src/lib/userProfile.ts`, and `src/components/profile/ProfileView.tsx`.
+- **Profile matching**: update `src/lib/default-profile.ts`, `src/lib/user-profile.ts`, and `src/components/profile/ProfileView.tsx`.
 - **Navigation / views**: update `src/components/dashboard/navigation.ts`, `src/App.tsx`, and `src/components/ui/CommandMenu.tsx`.
 - **Copy / badges / languages**: update both `src/locales/en/translation.json` and `src/locales/pt-BR/translation.json`.
 
@@ -146,7 +146,7 @@ private data flows, matching, telemetry, or catalog queries.
 
 - **Database-enforced isolation**: Enforce tenancy via `auth.uid()` (never frontend filters, request UUIDs, email, or `user_metadata`). Classify every new public table/view and browser RPC in `supabase/tests/helpers/tenant_contract.sql`. `SECURITY DEFINER` functions need fixed `search_path`, explicit grants, and caller ownership checks; browser access to internal scoring/vector tables is forbidden.
 - **Negative tenancy tests**: Add two-member `authenticated`/`anon` negative tests (rollback-only synthetic fixtures) whenever changing tables, policies, RPCs, Storage, or auth boundaries. Report isolation failures as release blockers.
-- **Client identity boundaries**: Remount account view state on UID change, scope every `queryKeys` entry by active UID (classified/tested in `src/lib/queryKeys.test.ts`), guard async tenant calls with `withActiveUser`, never retain tenant `placeholderData`, and clear private caches on logout.
+- **Client identity boundaries**: Remount account view state on UID change, scope every `queryKeys` entry by active UID (classified/tested in `src/lib/query-keys.test.ts`), guard async tenant calls with `withActiveUser`, never retain tenant `placeholderData`, and clear private caches on logout.
 - **Matching, catalog, & availability**: PostgreSQL owns matching enqueueing and atomic count+page filtering (same SQL statement). Overview metrics use assessed jobs only with visible coverage. Age or empty crawls never prove closure; deduplication preserves candidate tracking.
 - **Telemetry & fixtures**: Import Sentry only in `src/lib/sentry.ts`; use `reportError`/`warn` in `src/lib/logger.ts` with zero PII, tracing, or replay. Keep defaults/fixtures synthetic; never reuse real profiles or documents.
 - **Honest reporting**: Report source changes, applied migrations, and deployed frontend behavior separately. Never bypass guards, loosen assertions, or reset a developer DB to pass a gate.

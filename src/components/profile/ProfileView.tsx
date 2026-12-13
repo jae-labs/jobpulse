@@ -7,10 +7,10 @@ import { ProfileDocuments } from './ProfileDocuments';
 import { ProfileGeneralInfo } from './ProfileGeneralInfo';
 import { ProfileTargetPreferences } from './ProfileTargetPreferences';
 import { ProfileQualifications } from './ProfileQualifications';
-import { parsePhone } from './profileConstants';
+import { parsePhone } from './profile-constants';
 import { ProfileMatchingTerms } from './ProfileMatchingTerms';
-import { DEFAULT_PROFILE } from '../../lib/defaultProfile';
-import { withMatchingTerms } from '../../lib/profileMatchingTerms';
+import { DEFAULT_PROFILE } from '../../lib/default-profile';
+import { withMatchingTerms } from '../../lib/profile-matching-terms';
 import { Card, PageHeader } from '@jae-labs/ui';
 
 interface ProfileViewProps {

@@ -4,11 +4,11 @@ import './JobsMapView.css';
 import { Button, Tooltip } from '@jae-labs/ui';
 import { MapPin, Building2 } from 'lucide-react';
 import type { JobMapPin, JobsPageParams } from '../../types/job';
-import { useJobMapQuery, useJobMapPreviewQuery } from '../../hooks/useQueries';
+import { useJobMapQuery, useJobMapPreviewQuery } from '../../hooks/use-queries';
 import { formatNumber } from '../../lib/i18n';
 import JobsMapLocationPanel from './JobsMapLocationPanel';
 import JobsMapCanvas from './JobsMapCanvas';
-import { pinKey } from './mapUtils';
+import { pinKey } from './map-utils';
 
 const NO_PINS: JobMapPin[] = [];
 const WORLD_BOUNDS = [-180, -90, 180, 90];

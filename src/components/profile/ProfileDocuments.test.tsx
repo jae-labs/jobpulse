@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   refetchLetter: vi.fn(),
 }));
 
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useUserCvsQuery: api.cvQuery,
   useUserCoverLettersQuery: api.letterQuery,
   useSaveCvMutation: () => ({ mutateAsync: api.saveCv, isPending: false }),
@@ -24,7 +24,7 @@ vi.mock('../../hooks/useQueries', () => ({
   useDeleteCoverLetterMutation: () => ({ mutateAsync: api.deleteLetter }),
 }));
 
-vi.mock('../../lib/userProfile', () => ({
+vi.mock('../../lib/user-profile', () => ({
   MAX_DOCUMENT_SIZE_BYTES: 10 * 1024 * 1024,
   getUserCVSignedUrl: api.getCvUrl,
   getUserCoverLetterSignedUrl: api.getLetterUrl,

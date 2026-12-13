@@ -26,13 +26,13 @@ import {
 } from 'lucide-react';
 import type { JobFilterStatus, OverviewMetrics } from '../../types/job';
 import { SortableWidget } from './SortableWidget';
-import { readWidgetSizes, widgetHeightStep, mobileWidgetGap, type WidgetViewport, type WidgetSize } from './widgetSize';
+import { readWidgetSizes, widgetHeightStep, mobileWidgetGap, type WidgetViewport, type WidgetSize } from './widget-size';
 import { Button } from '@jae-labs/ui';
 import { StatCard } from '../ui/StatCard';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../lib/i18n';
-import { irelandMarketChartIds } from '../../lib/irelandMarket';
+import { irelandMarketChartIds } from '../../lib/ireland-market';
 const IrelandMarketChart = React.lazy(() => import('./IrelandMarketChart').then((module) => ({ default: module.IrelandMarketChart })));
 
 const PipelineChart = React.lazy(() =>

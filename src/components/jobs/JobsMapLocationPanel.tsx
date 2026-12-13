@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@jae-labs/ui';
 import { X } from 'lucide-react';
-import { useJobMapPreviewQuery, useJobsPageQuery } from '../../hooks/useQueries';
+import { useJobMapPreviewQuery, useJobsPageQuery } from '../../hooks/use-queries';
 import { formatNumber } from '../../lib/i18n';
 import type { JobMapPin, JobsPageParams } from '../../types/job';
 

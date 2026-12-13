@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { auditTenantSource } from './check-tenant-boundaries.mjs';
 
-const imports = "import { useQuery as query } from '@tanstack/react-query'; import { queryKeys as keys } from '../lib/queryKeys';";
+const imports = "import { useQuery as query } from '@tanstack/react-query'; import { queryKeys as keys } from '../lib/query-keys';";
 test('accepts a session-scoped factory',() => {
   assert.deepEqual(auditTenantSource(`${imports} query({queryKey:keys.profile(userId)});`,'src/hooks/example.ts'),[]);
 });

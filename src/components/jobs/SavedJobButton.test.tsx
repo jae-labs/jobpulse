@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import SavedJobButton from './SavedJobButton';
 import type { Job } from '../../types/job';
 const mutate = vi.hoisted(() => vi.fn());
-vi.mock('../../hooks/useQueries', () => ({ useUpdateJobSavedMutation: () => ({ mutate, isPending: false, isError: false }) }));
+vi.mock('../../hooks/use-queries', () => ({ useUpdateJobSavedMutation: () => ({ mutate, isPending: false, isError: false }) }));
 const job: Job = { id: 1, title: 'Synthetic role', company: 'Synthetic company', status: 'applied', matched_skills: [], location: 'Dublin', employment_type: 'Full time', relevance: 0, salary_text: null, url: 'https://example.invalid', source: 'synthetic', last_seen_at: '2026-01-01' };
 it('saves and unsaves through the star without changing application status', () => {
  const { rerender } = render(<SavedJobButton job={job} userId="synthetic-user" />);

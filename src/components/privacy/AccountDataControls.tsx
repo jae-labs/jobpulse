@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { Button, Card, Dialog, DialogContent, TextField } from '@jae-labs/ui';
 import { useTranslation } from 'react-i18next';
-import { useExportAccountMutation } from '../../hooks/useQueries';
+import { useExportAccountMutation } from '../../hooks/use-queries';
 
 interface AccountDataControlsProps {
   userEmail?: string | null;

@@ -3,9 +3,9 @@ import { WidgetCard, Button } from '@jae-labs/ui';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '../../lib/i18n';
-import { getCachedCssVar } from '../../lib/chartTheme';
-import { irelandMarket as market, irelandMarketHistory, type IrelandMarketChartId } from '../../lib/irelandMarket';
-import { employmentPermitYears, employmentPermitSources } from '../../lib/employmentPermits';
+import { getCachedCssVar } from '../../lib/chart-theme';
+import { irelandMarket as market, irelandMarketHistory, type IrelandMarketChartId } from '../../lib/ireland-market';
+import { employmentPermitYears, employmentPermitSources } from '../../lib/employment-permits';
 
 interface Series { key: string; label: string; color: string; dash?: string }
 interface ChartTooltipProps {

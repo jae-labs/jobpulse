@@ -4,7 +4,7 @@ const bootstrap = vi.hoisted(() => ({ order: [] as string[], render: vi.fn(), in
 vi.mock('react-dom/client', () => ({ createRoot: () => ({ render: bootstrap.render }) }));
 vi.mock('./App.tsx', () => ({ default: () => null }));
 vi.mock('./lib/i18n', () => ({}));
-vi.mock('./lib/invitationContext', () => ({ consumeInvitationParameters: () => bootstrap.order.push('invitation') }));
+vi.mock('./lib/invitation-context', () => ({ consumeInvitationParameters: () => bootstrap.order.push('invitation') }));
 vi.mock('./lib/logger', () => ({ initGlobalErrorLogging: vi.fn(), warn: vi.fn() }));
 vi.mock('./lib/sentry', () => ({ initSentry: () => {
   bootstrap.order.push('telemetry');

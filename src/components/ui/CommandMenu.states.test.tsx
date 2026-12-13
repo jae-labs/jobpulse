@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CommandMenu } from "./CommandMenu";
 const query = vi.hoisted(() => vi.fn());
-vi.mock("../../hooks/useQueries", () => ({ useJobsPageQuery: query }));
+vi.mock("../../hooks/use-queries", () => ({ useJobsPageQuery: query }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
