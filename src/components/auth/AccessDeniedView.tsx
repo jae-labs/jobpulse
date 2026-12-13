@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
-import { clearAppCache } from '../../lib/queryClient';
+import { clearAppCache } from '../../lib/query-client';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Button } from '@jae-labs/ui';
 

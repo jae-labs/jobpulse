@@ -10,7 +10,7 @@ vi.mock('../../lib/supabase', () => ({
   },
 }));
 
-vi.mock('../../lib/queryClient', () => ({
+vi.mock('../../lib/query-client', () => ({
   clearAppCache: vi.fn(),
 }));
 

@@ -20,7 +20,7 @@ import {
   useCreateInvitationMutation,
   useDeleteInvitationMutation,
   type InvitationItem,
-} from '../../hooks/useQueries';
+} from '../../hooks/use-queries';
 import { formatDate } from '../../lib/i18n';
 
 interface MemberManagementViewProps {

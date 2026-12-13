@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { JobCard } from './JobCard';
 import type { Job } from '../../types/job';
 
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useUpdateJobSavedMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useUpdateJobStatusMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false })
 }));

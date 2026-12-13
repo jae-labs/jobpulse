@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import i18n from '../../lib/i18n';
-import { calculateIrishTax2026, DEFAULT_TAX_INPUTS } from '../../lib/irishTax2026';
+import { calculateIrishTax2026, DEFAULT_TAX_INPUTS } from '../../lib/irish-tax2026';
 import { TaxCalculatorView } from './TaxCalculatorView';
 
 const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });

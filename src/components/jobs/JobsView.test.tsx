@@ -20,7 +20,7 @@ const linked = vi.hoisted(() => ({ data: null as Job | null,
 
 vi.mock('./JobsMapView', () => ({ default: ({ onSelectLocation }: { onSelectLocation?: (location: string) => void }) => <section aria-label="Synthetic map view">{onSelectLocation ? <button onClick={() => onSelectLocation("Dublin")}>Synthetic Dublin dot</button> : null}</section> }));
 
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useJobByIdQuery: () => ({ data: linked.data, isLoading: linked.detailLoading,
     isError: linked.detailError, refetch: linked.refetchDetail }),
   useUpdateJobSavedMutation: () => ({ mutate: linked.save, isPending: false, isError: linked.saveError }),

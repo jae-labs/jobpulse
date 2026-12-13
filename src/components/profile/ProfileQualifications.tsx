@@ -3,8 +3,8 @@ import type { Profile, ScoringRules, SeniorityTierRule } from '../../types/job';
 import { useTranslation } from 'react-i18next';
 import { Card, Textarea, TextField } from '@jae-labs/ui';
 import { TagChipInput } from './TagChipInput';
-import { getRuleTags, updateRuleTags } from '../../lib/scoringRuleTags';
-import { DEFAULT_SCORING_RULES } from '../../lib/scoringRules';
+import { getRuleTags, updateRuleTags } from '../../lib/scoring-rule-tags';
+import { DEFAULT_SCORING_RULES } from '../../lib/scoring-rules';
 
 interface ProfileQualificationsProps {
   formData: Profile;

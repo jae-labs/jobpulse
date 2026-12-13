@@ -1,4 +1,4 @@
-import { consumeInvitationParameters } from '../../lib/invitationContext';
+import { consumeInvitationParameters } from '../../lib/invitation-context';
 import { describe, it, expect, vi } from 'vitest';
 import { act, render, screen, fireEvent } from '@testing-library/react';
 import { LoginView } from './LoginView';

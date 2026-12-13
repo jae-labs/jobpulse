@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { IrelandMarketChart } from './IrelandMarketChart';
-import { irelandMarketHistory } from '../../lib/irelandMarket';
-import { employmentPermitYears, employmentPermitSources } from '../../lib/employmentPermits';
+import { irelandMarketHistory } from '../../lib/ireland-market';
+import { employmentPermitYears, employmentPermitSources } from '../../lib/employment-permits';
 
 describe('Ireland line charts', () => {
   it('plots comparable Q2 earnings observations with a legend and switches the pay basis', () => {

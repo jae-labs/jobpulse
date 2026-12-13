@@ -38,7 +38,7 @@ export function auditTenantSource(source, filename) {
         if (item.isTypeOnly) continue;
         const exported = (item.propertyName ?? item.name).text;
         if (module === '@tanstack/react-query' && ['useQuery','useInfiniteQuery','queryOptions','infiniteQueryOptions'].includes(exported)) queryHooks.add(item.name.text);
-        if (module.endsWith('/queryKeys') && exported === 'queryKeys') factories.add(item.name.text);
+        if (module.endsWith('/query-keys') && exported === 'queryKeys') factories.add(item.name.text);
       }
     }
   }

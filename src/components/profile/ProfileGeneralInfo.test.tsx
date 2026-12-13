@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PROFILE } from '../../lib/defaultProfile';
+import { DEFAULT_PROFILE } from '../../lib/default-profile';
 import { ProfileGeneralInfo } from './ProfileGeneralInfo';
 
 const avatar = vi.hoisted(() => ({ upload: vi.fn(), url: vi.fn() }));
-vi.mock('../../hooks/useQueries', () => ({
+vi.mock('../../hooks/use-queries', () => ({
   useSaveAvatarMutation: () => ({ mutateAsync: avatar.upload, isPending: false }),
 }));
-vi.mock('../../hooks/useAvatarUrl', () => ({ useAvatarUrl: avatar.url }));
+vi.mock('../../hooks/use-avatar-url', () => ({ useAvatarUrl: avatar.url }));
 
 function renderInfo(overrides: Partial<React.ComponentProps<typeof ProfileGeneralInfo>> = {}) {
   const onChange = vi.fn();

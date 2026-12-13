@@ -11,8 +11,8 @@ import {
   getUserCVSignedUrl,
   getUserCoverLetterSignedUrl,
   MAX_DOCUMENT_SIZE_BYTES,
-} from '../../lib/userProfile';
-import type { DocumentUpload } from '../../lib/userProfile';
+} from '../../lib/user-profile';
+import type { DocumentUpload } from '../../lib/user-profile';
 import {
   useUserCvsQuery,
   useUserCoverLettersQuery,
@@ -20,7 +20,7 @@ import {
   useDeleteCvMutation,
   useSaveCoverLetterMutation,
   useDeleteCoverLetterMutation,
-} from '../../hooks/useQueries';
+} from '../../hooks/use-queries';
 import { formatDate } from '../../lib/i18n';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, TextField } from '@jae-labs/ui';

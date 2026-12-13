@@ -3,7 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Button, Card } from '@jae-labs/ui';
 import { reportError } from '../../lib/logger';
 import i18n from '../../lib/i18n';
-import { isModuleLoadError, reloadPage } from '../../lib/moduleLoadError';
+import { isModuleLoadError, reloadPage } from '../../lib/module-load-error';
 
 interface ErrorBoundaryProps {
   children: ReactNode;

@@ -1,4 +1,4 @@
-import { getInvitationEmail } from '../../lib/invitationContext';
+import { getInvitationEmail } from '../../lib/invitation-context';
 import React, { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';

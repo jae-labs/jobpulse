@@ -4,8 +4,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } fro
 import { Card, Pill, Range, Select, Tooltip, Button } from '@jae-labs/ui';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { DEFAULT_TAX_INPUTS, calculateIrishTax2026, type FilingStatus, type TaxInputs } from '../../lib/irishTax2026';
-import { getCachedCssVar } from '../../lib/chartTheme';
+import { DEFAULT_TAX_INPUTS, calculateIrishTax2026, type FilingStatus, type TaxInputs } from '../../lib/irish-tax2026';
+import { getCachedCssVar } from '../../lib/chart-theme';
 
 const euro = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const number = new Intl.NumberFormat('en-IE', { maximumFractionDigits: 1 });

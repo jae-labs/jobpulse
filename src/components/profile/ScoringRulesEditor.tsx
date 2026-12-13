@@ -5,15 +5,15 @@ import type {
   ScoringWeights,
   Job,
 } from '../../types/job';
-import { topPreviewJobs } from '../../lib/scoreCalculator';
+import { topPreviewJobs } from '../../lib/score-calculator';
 import { useTranslation } from 'react-i18next';
 import { Button, Card, Range } from '@jae-labs/ui';
 import { TagChipInput } from './TagChipInput';
-import { getRuleTags, updateRuleTags } from '../../lib/scoringRuleTags';
+import { getRuleTags, updateRuleTags } from '../../lib/scoring-rule-tags';
 
-import { DEFAULT_SCORING_WEIGHTS, resolveScoringRules } from '../../lib/scoringRules';
+import { DEFAULT_SCORING_WEIGHTS, resolveScoringRules } from '../../lib/scoring-rules';
 
-import { useScoringPreviewJobsQuery } from '../../hooks/useQueries';
+import { useScoringPreviewJobsQuery } from '../../hooks/use-queries';
 
 interface ScoringRulesEditorProps {
   value: ScoringRules | undefined;

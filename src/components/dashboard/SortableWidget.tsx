@@ -4,8 +4,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical } from 'lucide-react';
 
 import { cn } from '@jae-labs/ui';
-import { useWidgetResize } from './useWidgetResize';
-import { mobileWidgetGap, widgetHeightStep, type WidgetViewport, type WidgetSize } from './widgetSize';
+import { useWidgetResize } from './use-widget-resize';
+import { mobileWidgetGap, widgetHeightStep, type WidgetViewport, type WidgetSize } from './widget-size';
 
 interface SortableWidgetProps {
   id: string;

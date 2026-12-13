@@ -9,7 +9,7 @@
 
 ## 2. Main-Thread & Rendering Performance
 
-- Read theme variables through `getCachedCssVar` in [chartTheme.ts](../src/lib/chartTheme.ts), not computed-style reads during render. Cache misses read computed styles synchronously; resolved values are reused until root theme attributes change. Avoid repeated reads during rendering.
+- Read theme variables through `getCachedCssVar` in [chart-theme.ts](../src/lib/chart-theme.ts), not computed-style reads during render. Cache misses read computed styles synchronously; resolved values are reused until root theme attributes change. Avoid repeated reads during rendering.
 - Disable Recharts animations (`isAnimationActive={false}`) on multi-chart dashboards so concurrent animation loops do not compete with scrolling.
 - Keep virtual-list refs stable by item ID. [JobsView.tsx](../src/components/jobs/JobsView.tsx) owns `getCardRefCallback`; do not copy its implementation into another view. Keep virtualizer option callbacks stable too.
 - Overview counts, facets and histograms come from server aggregates, never loaded-page arrays. For necessary local transformations, use single-pass reductions and extract expensive sort keys once.

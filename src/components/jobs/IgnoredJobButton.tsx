@@ -1,7 +1,7 @@
 import { Trash2, ArchiveRestore } from 'lucide-react';
 import { Button, Tooltip } from '@jae-labs/ui';
 import { useTranslation } from 'react-i18next';
-import { useUpdateJobStatusMutation } from '../../hooks/useQueries';
+import { useUpdateJobStatusMutation } from '../../hooks/use-queries';
 import type { Job } from '../../types/job';
 
 export default function IgnoredJobButton({ job, userId, className }: { job: Job; userId?: string | null; className?: string }) {

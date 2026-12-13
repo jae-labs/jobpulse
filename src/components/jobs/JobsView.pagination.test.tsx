@@ -9,8 +9,8 @@ import { JobsView } from './JobsView';
 type TestPage = { items: Job[]; total: number; hasMore: boolean };
 const loadPage = vi.hoisted(() => vi.fn<(page: number) => Promise<TestPage>>());
 
-vi.mock('../../hooks/useQueries', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../hooks/useQueries')>(),
+vi.mock('../../hooks/use-queries', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../hooks/use-queries')>(),
   useJobsInfiniteQuery: () => useInfiniteQuery({
     queryKey: ['example-job-pages'],
     initialPageParam: 0,

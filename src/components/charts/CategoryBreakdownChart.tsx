@@ -25,7 +25,7 @@ const CHART_TONES = [
   'chart-5', 'chart-6', 'chart-7', 'chart-8',
 ] as const;
 
-import { getCachedCssVar } from '../../lib/chartTheme';
+import { getCachedCssVar } from '../../lib/chart-theme';
 
 function getCategoryColorIndex(name: string, fallbackIndex: number): number {
   if (!name) return fallbackIndex % CHART_TONES.length;

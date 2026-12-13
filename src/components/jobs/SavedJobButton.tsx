@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react';
 import { Button, Tooltip } from '@jae-labs/ui';
 import { useTranslation } from 'react-i18next';
-import { useUpdateJobSavedMutation } from '../../hooks/useQueries';
+import { useUpdateJobSavedMutation } from '../../hooks/use-queries';
 import type { Job } from '../../types/job';
 
 export default function SavedJobButton({ job, userId, className }: { job: Job; userId?: string | null; className?: string }) {

@@ -35,7 +35,7 @@ The [package verification guide](../packages/ui/DESIGN.md#storybook-and-verifica
 and the pinned Linux rendering environment.
 
 The application maps domain statuses to the generic `Pill.tone` API in
-[`src/lib/statusTone.ts`](../src/lib/statusTone.ts).
+[`src/lib/status-tone.ts`](../src/lib/status-tone.ts).
 
 Chart tooltip copy follows the data-first guidance in [`packages/ui/DESIGN.md`](../packages/ui/DESIGN.md):
 show labels and values without repeated click instructions. The

@@ -3,7 +3,7 @@ import { Globe, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { supportedLanguages } from '../../lib/i18n';
 import type { Profile } from '../../types/job';
-import { useAvatarUrl } from '../../hooks/useAvatarUrl';
+import { useAvatarUrl } from '../../hooks/use-avatar-url';
 
 interface UserAccountMenuProps {
   userEmail?: string | null;

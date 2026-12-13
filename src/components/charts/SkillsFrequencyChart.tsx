@@ -60,7 +60,7 @@ const CustomTooltip = ({ active, payload, label, onSelectSkill, t }: CustomToolt
   return null;
 };
 
-import { getCachedCssVar } from '../../lib/chartTheme';
+import { getCachedCssVar } from '../../lib/chart-theme';
 
 const SkillsFrequencyChartComponent: React.FC<SkillsFrequencyChartProps> = ({
   topSkills,
