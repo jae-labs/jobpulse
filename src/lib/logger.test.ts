@@ -1,5 +1,24 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { reportError, setErrorReporter, initGlobalErrorLogging } from './logger';
+
+function withGlobalErrorLogging(run: () => void): void {
+  const addEventListener = vi.spyOn(window, 'addEventListener');
+  try {
+    initGlobalErrorLogging();
+    run();
+  } finally {
+    for (const [type, listener, options] of addEventListener.mock.calls) {
+      if (type === 'error' || type === 'unhandledrejection') {
+        window.removeEventListener(type, listener, options);
+      }
+    }
+    addEventListener.mockRestore();
+  }
+}
+
+afterEach(() => {
+  setErrorReporter(() => {});
+});
 
 describe('logger', () => {
   beforeEach(() => {
@@ -16,36 +35,30 @@ describe('logger', () => {
 
     expect(customReporter).toHaveBeenCalledTimes(1);
     expect(customReporter).toHaveBeenCalledWith(testError, { section: 'auth' });
-
-    // Clean up
-    setErrorReporter(() => {});
   });
 
-  it('captures window error and unhandled rejection events', () => {
+  it('reports a window error once and removes the listener', () => {
     const customReporter = vi.fn();
     setErrorReporter(customReporter);
-
-    initGlobalErrorLogging();
 
     const errorEvent = new ErrorEvent('error', {
       error: new Error('Window uncaught error'),
       message: 'Uncaught Error',
     });
-    window.dispatchEvent(errorEvent);
+    withGlobalErrorLogging(() => {
+      window.dispatchEvent(errorEvent);
+      expect(customReporter).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ message: 'Window uncaught error' }),
+        expect.objectContaining({ source: 'window.onerror' })
+      );
+    });
 
-    expect(customReporter).toHaveBeenCalledWith(
-      expect.objectContaining({ message: 'Window uncaught error' }),
-      expect.objectContaining({ source: 'window.onerror' })
-    );
-
-    // Clean up
-    setErrorReporter(() => {});
+    window.dispatchEvent(new ErrorEvent('error', { message: 'Cleanup probe' }));
+    expect(customReporter).toHaveBeenCalledOnce();
   });
 
-  it('falls back to console.error when no custom reporter is registered', () => {
-    // Reset customReporter by passing a no-op or testing null state
+  it('falls back to console.error when the custom reporter throws', () => {
     const consoleSpy = vi.spyOn(console, 'error');
-    // Force custom reporter to throw or be unassigned
     setErrorReporter(() => {
       throw new Error('Reporter broken');
     });
@@ -58,31 +71,30 @@ describe('logger', () => {
 });
 
 describe('global rejection handling', () => {
-  it('reports the reason and a fallback for nullish reasons once each', async () => {
-    vi.resetModules();
-    // Isolate listeners registered by the earlier window error test.
-    const logger = await import('./logger');
-    const add = vi.spyOn(window, 'addEventListener');
+  it('reports each rejection once and removes the listener', () => {
     const reporter = vi.fn();
-    logger.setErrorReporter(reporter);
-    logger.initGlobalErrorLogging();
-    const listeners = add.mock.calls.filter(([type]) => type === 'error' || type === 'unhandledrejection');
-    try {
-      const reason = new Error('synthetic rejection');
-      const rejection = new Event('unhandledrejection');
-      Object.defineProperty(rejection, 'reason', { value: reason });
+    setErrorReporter(reporter);
+    const reason = new Error('synthetic rejection');
+    const rejection = new Event('unhandledrejection');
+    Object.defineProperty(rejection, 'reason', { value: reason });
+    const empty = new Event('unhandledrejection');
+    Object.defineProperty(empty, 'reason', { value: null });
+
+    withGlobalErrorLogging(() => {
       window.dispatchEvent(rejection);
-      const empty = new Event('unhandledrejection');
-      Object.defineProperty(empty, 'reason', { value: null });
+      expect(reporter).toHaveBeenCalledExactlyOnceWith(reason, { source: 'window.onunhandledrejection' });
+
       window.dispatchEvent(empty);
       expect(reporter).toHaveBeenCalledTimes(2);
-      expect(reporter).toHaveBeenNthCalledWith(1, reason, { source: 'window.onunhandledrejection' });
-      expect(reporter).toHaveBeenNthCalledWith(2, expect.objectContaining({ message: 'Unhandled Promise Rejection' }), { source: 'window.onunhandledrejection' });
-    } finally {
-      for (const [type, listener, options] of listeners) window.removeEventListener(type, listener, options);
-      add.mockRestore();
-      setErrorReporter(() => {});
-    }
+      expect(reporter).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ message: 'Unhandled Promise Rejection' }),
+        { source: 'window.onunhandledrejection' }
+      );
+    });
+
+    window.dispatchEvent(rejection);
+    expect(reporter).toHaveBeenCalledTimes(2);
   });
 });
 
