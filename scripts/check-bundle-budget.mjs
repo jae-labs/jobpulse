@@ -7,7 +7,7 @@ const manifest = JSON.parse(await readFile(resolve(root, '.vite/manifest.json'),
 const size = async file => gzipSync(await readFile(resolve(root, file))).length;
 const assets = await readdir(resolve(root, 'assets'));
 const budgets = [
-  ['JobsMapView-', 300], ['JobsView-', 20], ['profileEmbedding.worker-', 175],
+  ['JobsMapView-', 300], ['JobsView-', 20], ['profile-embedding.worker-', 175],
   ['maplibre-gl-worker-', 165],
 ];
 let failed = false;
