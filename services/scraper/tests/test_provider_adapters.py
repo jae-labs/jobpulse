@@ -54,7 +54,7 @@ class DummyResponse:
         return self._data
 
 
-class ProviderAdapterTests(unittest.TestCase):
+class TestProviderAdapters(unittest.TestCase):
     def test_workday_adapter_returns_unique_listings(self) -> None:
         posting = {"title": "Engineer", "locationsText": "Dublin, Ireland", "externalPath": "/job/1"}
         resp = DummyResponse(json.dumps({"jobPostings": [posting, posting], "total": 2}).encode())
@@ -653,7 +653,7 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(opps[0]["url"], "https://careers.activision.com/ie/en/job/S1")
 
 
-class DayforceAdapterTests(unittest.TestCase):
+class TestDayforceAdapter(unittest.TestCase):
     def test_parse_dayforce_board_defaults_culture(self) -> None:
         self.assertEqual(
             parse_dayforce_board("https://jobs.dayforcehcm.com/en-US/acme/careers"),
