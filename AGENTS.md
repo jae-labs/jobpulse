@@ -55,8 +55,6 @@
 
 ## Testing
 
-Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
-
 Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
 and production build (`pnpm run check`), plus scraper Ruff, Pyright, and pytest.
 The Codecov badge measures frontend and UI coverage only. Scraper CI reports statement and
@@ -159,6 +157,6 @@ private data flows, matching, telemetry, or catalog queries.
 - Do not downgrade compiler/lint settings, introduce server-only packages into client bundles, or include generated artifacts in reviews.
 - Read `README.md`, `docs/LOCAL_DEVELOPMENT.md`, `.nvmrc`, `lefthook.yml`, and `package.json` before altering developer workflows.
 
-## Engineering Principles & Org Standards
+## Org Standards
 
-Follow the shared JAE Labs [engineering principles](https://github.com/jae-labs/.github/blob/main/AGENTS.md#engineering-principles), [CI and security](https://github.com/jae-labs/.github/blob/main/AGENTS.md#ci-and-security), [dependencies and releases](https://github.com/jae-labs/.github/blob/main/AGENTS.md#dependencies-and-releases), and [pull request rules](https://github.com/jae-labs/.github/blob/main/AGENTS.md#pull-requests).
+Follow the shared [JAE Labs engineering standards](https://github.com/jae-labs/.github/blob/main/AGENTS.md).
