@@ -37,7 +37,7 @@ tokens. The repository [AGENTS.md](../../AGENTS.md) and its required verificatio
 
 ## Testing
 
-Follow the [JAE Labs testing guidelines](https://github.com/jae-labs/.github/blob/main/AGENTS.md#testing).
+Follow the [JAE Labs testing standards](../../AGENTS.md#testing--verification).
 
 ### Stories and regression evidence
 
