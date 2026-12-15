@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const project = /^project_id\s*=\s*"([a-zA-Z0-9_-]+)"/m.exec(readFileSync(`${root}/supabase/config.toml`, 'utf8'))?.[1];
 if (!project) throw new Error('Missing local project');
 const context = spawnSync('docker', ['context', 'inspect', '--format', '{{ .Endpoints.docker.Host }}'], { encoding: 'utf8' });

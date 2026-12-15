@@ -9,7 +9,7 @@ if [[ -z "$backup_dir" || ! -d "$storage_dir" ]]; then
   exit 1
 fi
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
 if ! find "$storage_dir" -type f -print -quit | grep -q .; then

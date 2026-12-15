@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
 
-const root = resolve(import.meta.dirname, '../dist');
+const root = resolve(import.meta.dirname, '../../dist');
 const manifest = JSON.parse(await readFile(resolve(root, '.vite/manifest.json'), 'utf8'));
 const size = async file => gzipSync(await readFile(resolve(root, file))).length;
 const assets = await readdir(resolve(root, 'assets'));

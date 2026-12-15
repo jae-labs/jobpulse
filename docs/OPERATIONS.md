@@ -179,7 +179,7 @@ Committed catalog facts remain saved. Resume existing due work with
 `make scrape-worker ARGS="--limit 10 --concurrency 2"`; unknown claims become
 eligible through normal lease expiry. Inspect the log and generated report before
 increasing the batch, and preserve source retry dates and remote cooldowns.
-Every Make scraper command uses `scripts/run-scraper.mjs` to save both streams
+Every Make scraper command uses `scripts/ops/run-scraper.mjs` to save both streams
 to an owner-readable, unique log in the Git-ignored repository `logs/` directory.
 The terminal prints `[LOG]` with the absolute file path. Logs retain live output,
 completion status and interruptions without changing stdout/stderr routing or exit
@@ -467,7 +467,7 @@ Run synthetic probes only against a disposable local project:
 make db-benchmark PROJECT=jobpulse-benchmark
 ```
 
-`scripts/benchmark-database.mjs` rejects development and hosted Docker targets, creates
+`scripts/ops/benchmark-database.mjs` rejects development and hosted Docker targets, creates
 synthetic fixtures, removes them after execution, and restores the scheduler's active state.
 Fixtures exercise normalized sectors, scoring factors and vectors. Inspect jobs, search,
 filter and overview latency alongside worker throughput and queue age.

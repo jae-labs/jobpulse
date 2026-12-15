@@ -157,6 +157,7 @@ use `keywords` and `disqualifiers`; explicitly empty lists remain empty.
 ## Invitations & Access Lifecycle
 
 Access is strictly invite-only:
+
 1. An authorized user creates an invitation with an email. The database generates a cryptographic `invite_code` and records `invited_by = auth.uid()`, with `status = 'pending'`.
 2. When the invitee signs up and confirms their email, the `bind_verified_invitation()` trigger binds `auth.users.id` to `authorized_users.user_id`, transitions status to `accepted`, and sets `accepted_at`.
 3. Only the issuer can recover/re-share a pending invitation code or hard-delete their invitation. Another authorized member cannot read its code or delete it.
@@ -165,6 +166,7 @@ Access is strictly invite-only:
 ## Account Deletion
 
 The Data and privacy danger zone calls the authenticated `delete-account` Edge Function:
+
 1. Verifies caller identity from the JWT; cannot delete arbitrary UUIDs.
 2. Removes all files in `user-documents` and `avatars` owned by the user.
 3. Hard-deletes the `auth.users` row; foreign keys cascade candidate records (`user_profiles`, `user_job_statuses`, `user_job_evaluations`, `user_cvs`, `user_cover_letters`).
@@ -288,7 +290,7 @@ uncertainty. See [employer office enrichment](OPERATIONS.md#employer-research-an
 ## Integrity enforcement
 
 The [required verification contract](../AGENTS.md#required-verification) owns schema-change gates.
-[The database runner](../scripts/test-database.mjs) checks the local migration ledger and executes SQL suites
+[The database runner](../scripts/tenant/test-database.mjs) checks the local migration ledger and executes SQL suites
 against the local stack; it does not migrate or reset developer data. The
 [tenant contract](../supabase/tests/helpers/tenant_contract.sql) classifies tables and browser RPCs and
 supports negative authorization tests. The [CI gate inventory](STANDARDS_AND_CONVENTIONS.md#ci-gates)
@@ -326,4 +328,4 @@ expired or excess snapshots/runs while source occurrences retain their job ident
 Deduplication transfers provenance and candidate tracking together. Scheduling does
 not overwrite a running or pending target or erase its retry budget. Executable
 contracts live in `tenant_crawl_runtime.sql`, `tenant_crawl_enrichment.sql` and
-`scripts/test-crawl-concurrency.mjs`; see [Required Verification](../AGENTS.md#required-verification).
+`scripts/tenant/test-crawl-concurrency.mjs`; see [Required Verification](../AGENTS.md#required-verification).

@@ -40,10 +40,10 @@ test('a pinned Git merge replays base, persists fixture, upgrades in place and c
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const bin = join(temp, 'bin');
   const scratch = join(temp, 'scratch');
-  for (const dir of ['bin', 'scratch', 'scripts', 'supabase/migrations', 'supabase/tests/migration-upgrade']) {
+  for (const dir of ['bin', 'scratch', 'scripts/migrations', 'supabase/migrations', 'supabase/tests/migration-upgrade']) {
     mkdirSync(join(temp, dir), { recursive: true });
   }
-  copyFileSync(join(import.meta.dirname, 'test-migration-upgrade.mjs'), join(temp, 'scripts/test-migration-upgrade.mjs'));
+  copyFileSync(join(import.meta.dirname, 'test-migration-upgrade.mjs'), join(temp, 'scripts/migrations/test-migration-upgrade.mjs'));
   writeFileSync(join(temp, 'supabase/config.toml'), '[db]\nmajor_version = 17\n');
   writeFileSync(join(temp, 'supabase/tests/migration-upgrade/seed.sql'), 'SELECT 10;');
   writeFileSync(join(temp, 'supabase/tests/migration-upgrade/assert.sql'), 'SELECT 20;');
@@ -116,7 +116,7 @@ if (path.basename(process.argv[1]) === 'supabase') {
 `;
   writeFileSync(join(bin, 'docker'), cli, { mode: 0o700 });
   writeFileSync(join(bin, 'supabase'), cli, { mode: 0o700 });
-  const result = spawnSync(process.execPath, ['scripts/test-migration-upgrade.mjs', base, target], {
+  const result = spawnSync(process.execPath, ['scripts/migrations/test-migration-upgrade.mjs', base, target], {
     cwd: temp,
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: scratch, SUPABASE_ACCESS_TOKEN: 'synthetic-only' },

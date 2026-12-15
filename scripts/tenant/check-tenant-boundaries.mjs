@@ -100,7 +100,7 @@ function files(dir) {
   });
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const root = fileURLToPath(new URL('../',import.meta.url));
+  const root = fileURLToPath(new URL('../../',import.meta.url));
   let failed = false;
   for (const file of [...files(`${root}src`),...files(`${root}packages/ui/src`)]) {
     const relative = file.slice(root.length);

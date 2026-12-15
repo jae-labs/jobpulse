@@ -13,6 +13,6 @@ export default defineConfig({
     { name: 'mobile', use: { browserName: 'chromium', viewport: { width: 320, height: 760 } } },
   ],
   webServer: {
-    command: 'node ../../scripts/serve-storybook.mjs', url: 'http://127.0.0.1:6007/index.json', reuseExistingServer: false,
+    command: 'node ../../scripts/ui/serve-storybook.mjs', url: 'http://127.0.0.1:6007/index.json', reuseExistingServer: false,
   },
 });

@@ -154,5 +154,5 @@ export function checkDocLinks(root) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  checkDocLinks(fileURLToPath(new URL('../', import.meta.url)));
+  checkDocLinks(fileURLToPath(new URL('../../', import.meta.url)));
 }

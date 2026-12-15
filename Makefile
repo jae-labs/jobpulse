@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-SCRAPER = cd services/scraper && node ../../scripts/run-scraper.mjs $@ uv
+SCRAPER = cd services/scraper && node ../../scripts/ops/run-scraper.mjs $@ uv
 SCRAPER_RUN = $(SCRAPER) run --locked
 
 .PHONY: lint test fmt build scrape-package scrape-enqueue scrape-worker scrape-history scrape-pilot
@@ -29,27 +29,27 @@ db-reset: ## Reset and seed the local Supabase database.
 
 db-restore: ## Restore a local backup; set BACKUP=.backups/jobpulse-<timestamp>.
 	@test -n "$(BACKUP)" || (echo "Set BACKUP to a directory under .backups." >&2; exit 2)
-	bash scripts/restore-local-backup.sh "$(BACKUP)"
+	bash scripts/ops/restore-local-backup.sh "$(BACKUP)"
 
 db-status: ## Show local Supabase URLs and keys.
 	pnpm run db:status
 
 db-benchmark: ## Run synthetic capacity probes; set PROJECT=jobpulse-benchmark.
 	@test -n "$(PROJECT)" || (echo "Set PROJECT to a disposable jobpulse-benchmark project." >&2; exit 2)
-	node scripts/benchmark-database.mjs "$(PROJECT)"
+	node scripts/ops/benchmark-database.mjs "$(PROJECT)"
 
 dump: ## Save a full logical backup of the linked production database.
-	node scripts/backup-database.mjs
+	node scripts/ops/backup-database.mjs
 
 storage-export: ## Download every linked-project Storage bucket.
-	bash scripts/export-storage.sh
+	bash scripts/ops/export-storage.sh
 
 storage-import: ## Import exported Storage files locally; set BACKUP=.backups/jobpulse-<timestamp>.
 	@test -n "$(BACKUP)" || (echo "Set BACKUP to a directory under .backups." >&2; exit 2)
-	bash scripts/import-storage.sh "$(BACKUP)"
+	bash scripts/ops/import-storage.sh "$(BACKUP)"
 
 backup: ## Save the linked production database and every Storage bucket.
-	bash scripts/backup-production.sh
+	bash scripts/ops/backup-production.sh
 
 scrape: ## Process due durable work and queue eligible sources; successful and failed sources wait six hours.
 	@$(SCRAPER_RUN) python app.py --auto $(ARGS)

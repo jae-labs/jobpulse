@@ -11,10 +11,10 @@ pre-commit:
     - name: doc-links
       glob:
         - "**/*.md"
-        - "scripts/check-doc-links.mjs"
+        - "scripts/repo/check-doc-links.mjs"
         - "package.json"
         - ".github/workflows/ci.yml"
-      run: node scripts/check-doc-links.mjs
+      run: node scripts/repo/check-doc-links.mjs
     - name: lint
       glob:
         - "src/**"
@@ -76,6 +76,6 @@ pre-push:
         - "supabase/**"
         - "src/**"
         - "shared/**"
-        - "scripts/test-database.mjs"
-        - "scripts/check-tenant-boundaries.mjs"
+        - "scripts/tenant/test-database.mjs"
+        - "scripts/tenant/check-tenant-boundaries.mjs"
       run: npm run db:test:tenancy

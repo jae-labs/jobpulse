@@ -8,7 +8,7 @@ if [[ -z "$backup_dir" || ! -f "$backup_dir/data.sql" || ! -f "$backup_dir/.comp
   exit 1
 fi
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 backup_path="$(cd "$backup_dir" && pwd)"
 case "$backup_path" in
   "$repo_root"/.backups/*) ;;
@@ -73,6 +73,6 @@ docker exec -i "$db_container" psql \
   --username postgres \
   --dbname postgres < "$repo_root/supabase/local-dev-account.sql"
 
-bash "$repo_root/scripts/import-storage.sh" "$backup_path"
+bash "$repo_root/scripts/ops/import-storage.sh" "$backup_path"
 
 echo "Local backup restore completed."

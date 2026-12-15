@@ -1,4 +1,4 @@
--- Loaded inside a rollback-only transaction by scripts/test-database.mjs.
+-- Loaded inside a rollback-only transaction by scripts/tenant/test-database.mjs.
 -- Every public relation needs a deliberate classification. No implicit shared data.
 CREATE TEMP TABLE tenant_contract (table_name text PRIMARY KEY, access_kind text NOT NULL);
 INSERT INTO tenant_contract VALUES

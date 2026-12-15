@@ -7,11 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 const [task, command, ...args] = process.argv.slice(2);
 if (!task || !/^[a-z0-9-]+$/.test(task) || !command) {
-  process.stderr.write('Usage: node scripts/run-scraper.mjs TASK COMMAND [ARGS...]\n');
+  process.stderr.write('Usage: node scripts/ops/run-scraper.mjs TASK COMMAND [ARGS...]\n');
   process.exit(2);
 }
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const directory = resolve(root, 'logs');
 mkdirSync(directory, { recursive: true, mode: 0o700 });
 const timestamp = new Date().toISOString().replace(/[:.]/g, '-');

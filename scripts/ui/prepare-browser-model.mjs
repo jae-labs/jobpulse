@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(import.meta.dirname, '..');
+const root = resolve(import.meta.dirname, '../..');
 const revision = '751bff37182d3f1213fa05d7196b954e230abad9';
 const model = 'Xenova/all-MiniLM-L6-v2';
 const modelFiles = {

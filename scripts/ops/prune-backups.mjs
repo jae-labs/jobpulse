@@ -45,7 +45,7 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   const removed = await pruneBackups(
-    resolve(import.meta.dirname, "../.backups"),
+    resolve(import.meta.dirname, "../../.backups"),
   );
   console.log(`Expired completed backups removed: ${removed}`);
 }

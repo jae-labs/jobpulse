@@ -56,10 +56,10 @@ function lintExample(linter, contents) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const linter = process.argv[2];
   if (!linter) {
-    console.error('Usage: node scripts/check-env-examples.mjs <dotenv-linter executable>');
+    console.error('Usage: node scripts/repo/check-env-examples.mjs <dotenv-linter executable>');
     process.exit(1);
   }
-  const cwd = resolve(import.meta.dirname, '..');
+  const cwd = resolve(import.meta.dirname, '../..');
   for (const example of Object.keys(requiredKeys)) {
     const path = resolve(cwd, example);
     let contents;

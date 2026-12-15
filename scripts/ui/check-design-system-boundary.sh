@@ -69,4 +69,4 @@ if rg --pcre2 --line-number --glob '*.{ts,tsx}' --glob '!*.test.{ts,tsx}' '\bani
   exit 1
 fi
 
-node scripts/check-ui-tokens.mjs
+node scripts/ui/check-ui-tokens.mjs

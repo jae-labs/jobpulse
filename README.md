@@ -59,6 +59,7 @@ The scraper requires its own service-role credentials in `services/scraper/.env`
 | `shared/` | Browser scoring defaults |
 | `services/scraper/` | Python discovery, extraction, ingestion, and job embeddings |
 | `supabase/` | Ordered forward migrations, local seed, SQL tests, and Edge Function |
+| `scripts/` | Repo automation organized by purpose (`migrations/`, `tenant/`, `ui/`, `repo/`, `ops/`) |
 | `docs/` | Architecture and operating guides |
 
 ## Guides
