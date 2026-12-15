@@ -8,8 +8,8 @@ import { once } from 'node:events';
 
 function fixture(t) {
   const root = mkdtempSync(resolve(tmpdir(), 'jobpulse-scraper-log-'));
-  mkdirSync(`${root}/scripts`);
-  const script = `${root}/scripts/run-scraper.mjs`;
+  mkdirSync(`${root}/scripts/ops`, { recursive: true });
+  const script = `${root}/scripts/ops/run-scraper.mjs`;
   copyFileSync(new URL('./run-scraper.mjs', import.meta.url), script);
   t.after(() => rmSync(root, { recursive: true, force: true }));
   return { root, script };

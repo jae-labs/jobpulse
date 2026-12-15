@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 
-const chartDir = new URL('../src/components/charts/', import.meta.url);
+const chartDir = new URL('../../src/components/charts/', import.meta.url);
 const hintPattern = /\b(?:click|tap)\s+to\s+view\b|\bclick\s+any\b[^\n]*\bto\s+filter\b|\bclique\s+para\s+ver\b|\bclique\b[^\n]*\bpara\s+filtrar\b/i;
 
 for (const filename of readdirSync(chartDir).filter((name) => name.endsWith('.tsx'))) {
@@ -23,7 +23,7 @@ function checkChartStrings(value, path) {
 }
 
 for (const locale of ['en', 'pt-BR']) {
-  const url = new URL(`../src/locales/${locale}/translation.json`, import.meta.url);
+  const url = new URL(`../../src/locales/${locale}/translation.json`, import.meta.url);
   const translations = JSON.parse(readFileSync(url, 'utf8'));
   checkChartStrings(translations.charts, `${locale}.charts`);
 }

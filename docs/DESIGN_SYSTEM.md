@@ -25,7 +25,7 @@ Use its exported `cn` helper for class composition; the application does not kee
 
 The dependency direction is JobPulse → `@jae-labs/ui`. The package must not import application models,
 Supabase, routes, hooks, libraries, translations, or feature code. The root
-[`scripts/check-design-system-boundary.sh`](../scripts/check-design-system-boundary.sh) runs during `npm run lint`
+[`scripts/ui/check-design-system-boundary.sh`](../scripts/ui/check-design-system-boundary.sh) runs during `npm run lint`
 and in CI. It rejects application imports, literal hex/rgb colors, raw palette utilities, and arbitrary
 border-radius classes (enforcing `rounded-ds-control`, `rounded-ds-card`, or `rounded-full`), then validates
 token references. Oxlint also blocks forbidden imports at the module level. Follow the
@@ -39,7 +39,7 @@ The application maps domain statuses to the generic `Pill.tone` API in
 
 Chart tooltip copy follows the data-first guidance in [`packages/ui/DESIGN.md`](../packages/ui/DESIGN.md):
 show labels and values without repeated click instructions. The
-[`scripts/check-chart-tooltip-copy.mjs`](../scripts/check-chart-tooltip-copy.mjs) check runs during `npm run lint`.
+[`scripts/ui/check-chart-tooltip-copy.mjs`](../scripts/ui/check-chart-tooltip-copy.mjs) check runs during `npm run lint`.
 
 ## Data Visualization & Rendering Performance
 

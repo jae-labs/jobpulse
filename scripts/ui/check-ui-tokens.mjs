@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-const source = readFileSync(new URL('../packages/ui/src/tokens.css', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../packages/ui/src/tokens.css', import.meta.url), 'utf8');
 const root = source.match(/:root\s*\{([^}]*)\}/s)?.[1];
 const theme = source.match(/@theme\s+inline\s*\{([^}]*)\}/s)?.[1];
 

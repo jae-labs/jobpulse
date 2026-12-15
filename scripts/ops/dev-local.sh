@@ -15,7 +15,7 @@ done
 if [[ -n "$latest_backup" ]]; then
   read -r -p "Import local backup $latest_backup before starting? This resets local data [y/N] " import_backup || import_backup=""
   if [[ "$import_backup" =~ ^[Yy]$ ]]; then
-    bash scripts/restore-local-backup.sh "$latest_backup"
+    bash scripts/ops/restore-local-backup.sh "$latest_backup"
   fi
 else
   echo "No local backup found; starting with the existing local database."
@@ -50,7 +50,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-node scripts/prepare-browser-model.mjs
+node scripts/ui/prepare-browser-model.mjs
 
 VITE_SUPABASE_URL="$local_url" \
 VITE_SUPABASE_PUBLISHABLE_KEY="$local_anon_key" \

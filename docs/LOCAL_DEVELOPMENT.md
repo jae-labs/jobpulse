@@ -5,7 +5,7 @@
 Normal development uses local Supabase for database, Auth, and Storage requests.
 The Node release in `.nvmrc` matches CI and satisfies the DOM test runtime's
 Node engine requirements.
-`node --test scripts/node-toolchain.node-test.mjs` verifies the local and CI pins.
+`node --test scripts/repo/node-toolchain.node-test.mjs` verifies the local and CI pins.
 
 ```bash
 pnpm install
@@ -181,7 +181,7 @@ make scrape-unit
 
 ## Backup retention
 
-Completed local backups have a maximum age of 365 days. `make backup` prunes expired completed `jobpulse-*` snapshots after the new snapshot completes. `node scripts/prune-backups.mjs` can enforce the policy separately. The cleanup refuses symlink roots and ignores incomplete or unrelated directories; operators must review/remove abandoned incomplete exports manually. Provider logs may have shorter retention; verify settings and never extend retention beyond one year.
+Completed local backups have a maximum age of 365 days. `make backup` prunes expired completed `jobpulse-*` snapshots after the new snapshot completes. `node scripts/ops/prune-backups.mjs` can enforce the policy separately. The cleanup refuses symlink roots and ignores incomplete or unrelated directories; operators must review/remove abandoned incomplete exports manually. Provider logs may have shorter retention; verify settings and never extend retention beyond one year.
 
 ## UI catalog and browser checks
 

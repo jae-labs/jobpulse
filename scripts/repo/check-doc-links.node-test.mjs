@@ -43,7 +43,7 @@ test('rejects drift in documented source paths and package scripts', (t) => {
   write('README.md', '# Root\n');
   write('AGENTS.md', '# Agent guide\n');
   write('docs/README.md', '| [Guide](GUIDE.md) | change | owner | Current policy |\n');
-  write('scripts/check-doc-links.mjs');
+  write('scripts/repo/check-doc-links.mjs');
   write('src/locales/en/translation.json', '{}\n');
   write('supabase/tests/tenancy.sql', 'select 1;\n');
   write('package.json', JSON.stringify({ scripts: { lint: 'exit 0' } }));
@@ -55,7 +55,7 @@ test('rejects drift in documented source paths and package scripts', (t) => {
 
   const guide = 'docs/GUIDE.md';
   write(guide, [
-    '`scripts/check-doc-links.mjs`',
+    '`scripts/repo/check-doc-links.mjs`',
     '`src/locales/{en,pt-BR}/translation.json`',
     '`supabase/tests/*.sql`',
     '`pnpm run lint`',

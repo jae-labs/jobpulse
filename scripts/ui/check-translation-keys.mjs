@@ -10,7 +10,7 @@ export function hasTranslation(bundle, key) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const root = resolve(import.meta.dirname, '..');
+  const root = resolve(import.meta.dirname, '../..');
   const bundles = ['en', 'pt-BR'].map(language => [language, JSON.parse(readFileSync(`${root}/src/locales/${language}/translation.json`, 'utf8'))]);
   let failures = 0;
   function scan(directory) {

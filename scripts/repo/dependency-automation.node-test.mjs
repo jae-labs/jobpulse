@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
 
-const readYaml = (path) => parse(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'));
+const readYaml = (path) => parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
 
 test('Dependabot uses the lockfile-aware ecosystems for the workspace and scraper', () => {
   const { updates } = readYaml('.github/dependabot.yml');

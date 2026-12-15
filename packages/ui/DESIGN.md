@@ -193,7 +193,7 @@ application jsdom, package jsdom and real-browser execution. Keep Vitest and its
 packages on matching versions. `npm run typecheck` also checks package source, stories and test configuration.
 
 Visual tests require Docker and a built catalog. The root visual command uses the checksum-pinned Linux
-Playwright image in `scripts/test-ui-visual.mjs`, including a fixed browser/font environment. Desktop and
+Playwright image in `scripts/ui/test-ui-visual.mjs`, including a fixed browser/font environment. Desktop and
 320px-wide screenshots cover composed controls, forms, dialogs, sheets and tooltips. The suite also verifies
 native slider keyboard behavior, reduced-motion CSS and documentation canvases. CI runs all these checks
 on pull requests and pushes to `main`.

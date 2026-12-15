@@ -3,13 +3,13 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const config = readFileSync(`${root}/supabase/config.toml`, 'utf8');
 const project = /^project_id\s*=\s*"([a-zA-Z0-9_-]+)"/m.exec(config)?.[1];
 if (!project) throw new Error('Missing safe local Supabase project_id');
 const container = `supabase_db_${project}`;
 const args = process.argv.slice(2);
-if (args.some((arg) => arg !== '--tenancy')) throw new Error('Usage: node scripts/test-database.mjs [--tenancy]');
+if (args.some((arg) => arg !== '--tenancy')) throw new Error('Usage: node scripts/tenant/test-database.mjs [--tenancy]');
 
 // Do not let DOCKER_HOST/a remote Docker context turn local fixture writes into remote writes.
 const context = spawnSync('docker', ['context', 'inspect', '--format', '{{ .Endpoints.docker.Host }}'], { encoding: 'utf8' });

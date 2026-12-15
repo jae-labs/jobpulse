@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
+const root = fileURLToPath(new URL('../../', import.meta.url));
 const migrationPath = 'supabase/migrations/';
 const migrationName = /^(\d{14})_[a-zA-Z0-9_-]+\.sql$/;
 const objectID = /^[a-f0-9]{40}$/;
@@ -79,7 +79,7 @@ function runStage(stage, command, args, options) {
 
 function runUpgrade(base, target) {
   if (!objectID.test(base) || !objectID.test(target)) {
-    throw new Error('Usage: node scripts/test-migration-upgrade.mjs <full PR base SHA> <full PR merge SHA>');
+    throw new Error('Usage: node scripts/migrations/test-migration-upgrade.mjs <full PR base SHA> <full PR merge SHA>');
   }
   const parents = git(['rev-list', '--parents', '-n', '1', target]).trim().split(' ');
   if (git(['rev-parse', 'HEAD']).trim() !== target) throw new Error('The checked-out revision does not match the candidate.');
@@ -93,7 +93,7 @@ function runUpgrade(base, target) {
   const { baseline, additions } = planUpgrade(migrationsAt(base), migrationsAt(target));
   // Exercise the real stack on checker changes, even when the PR has no application migration.
   const implementationChanged = !additions.length && git(['diff', '--name-only', base, target, '--',
-    'scripts/test-migration-upgrade.mjs', 'supabase/tests/migration-upgrade/']).trim().length > 0;
+    'scripts/migrations/', 'supabase/tests/migration-upgrade/']).trim().length > 0;
   if (!additions.length && !implementationChanged) {
     console.log('No new migrations or rehearsal implementation changes; skipping the upgrade rehearsal.');
     return;
