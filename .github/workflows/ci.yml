@@ -343,6 +343,7 @@ jobs:
       contents: read
       actions: read
       checks: read
+      pull-requests: read
     with:
       codeql-languages: '["actions","javascript","python"]'
       codeql-timeout-minutes: 25
