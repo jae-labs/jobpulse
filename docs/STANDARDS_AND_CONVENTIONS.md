@@ -104,20 +104,14 @@ The verification jobs feed the required `CI Gate` check (`ci-gate` job). On PRs,
 migration rehearsal and clean-schema tenant checks run in parallel on separate runners.
 The differential security scan runs in parallel and feeds the same gate.
 
-The code-quality, tenant, and scraper jobs send Honeycomb Buildevents to `gha-builds` when the `HONEYCOMB_API_KEY`
-Actions secret is available; fork PRs, Dependabot-triggered PR runs, and runs without the secret skip telemetry. A telemetry
-failure is visible in the Actions step but does not prevent the CI checks from running.
+The central JobPulse workflow runs lint, type checks and build in parallel with unit and UI coverage.
+Browser checks run for application and browser inputs. Documentation changes still receive link,
+Markdown and secret checks. Changes to migrations, the rehearsal runner or its SQL fixtures select
+the upgrade rehearsal on pull requests. The separate CI telemetry workflow reports completed runs.
 
 | CI job | Name | Verification |
 | --- | --- | --- |
-| `changes` | Detect changes | Classify changed paths to skip unaffected heavy jobs on PRs |
-| `meta-check` | Repo Hygiene & Secrets | Changed Markdown lint, documentation links and contracts when frontend checks do not run, dotenv-linter, and Gitleaks history scan |
-| `check` | Code Quality & Build Check | Frontend lint, typecheck, unit coverage, Storybook interaction/accessibility tests, and production build |
-| `tenant-isolation` | Tenant Isolation Guardrails | Local Supabase schema reset, lint, database & concurrency tests, type parity, and account deletion isolation |
-| `migration-rehearsal` | Migration Upgrade Rehearsal | Forward migration rehearsal on synthetic data (PRs) |
-| `scraper-check` | Scraper Quality & Tests | Python lockfile, ruff, pyright, pip-audit, package build, and Playwright/pytest checks |
-| `security` | Security | Shared organization security and dependency review gate (`reusable-ci-security.yml@main`) on PRs |
-| `browser-tests` | Browser Tests | Required Playwright visual and app browser tests on every CI run |
+| `shared-ci` | Organization CI | Shared JobPulse checks and security with explicit skip validation |
 | `ci-gate` | CI Gate | Block merge unless all required CI jobs pass |
 
 Advisory Codecov uploads of the frontend and browser UI LCOV reports run separately on pushes to `main` via `.github/workflows/coverage.yml`.
