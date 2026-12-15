@@ -46,6 +46,8 @@ make dev
 
 The first development or production build stages a pinned, quantized MiniLM model and ONNX Runtime WASM files under `public/`. This requires network access once; subsequent builds verify the local checksums. These generated assets stay out of Git. Browser inference runs from the deployed site's origin.
 
+Run `make ci` for local checks or `make help` to see individual targets.
+
 The scraper requires its own service-role credentials in `services/scraper/.env`. Follow the [scraper setup guide](services/scraper/README.md) before running a crawl.
 
 ## Repository

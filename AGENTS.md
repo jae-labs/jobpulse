@@ -67,7 +67,7 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 
 ### Repo Baseline & Pull Requests
 
-- **Consumer repo baseline**: `README.md`, `AGENTS.md` (synced org standards block plus repo-specific guidance), `Makefile` (`make ci`), `lefthook.yml`, `.gitignore`, `CODEOWNERS` (`* @jae-labs/maintainers`), `.markdownlint-cli2.yaml`, `.github/dependabot.yml`, `LICENSE`, and thin baseline workflows (`ci.yml`, `ci-telemetry.yml`, `dependabot-auto-merge.yml`, `license-report.yml`, `security-advisory.yml`), unless a repository documents an intentional local exception.
+- **Consumer repo baseline**: `README.md`, `AGENTS.md` (synced org standards block plus repo-specific guidance), `Makefile` (`make ci`), `lefthook.yml`, `.gitignore`, `CODEOWNERS` (`* @jae-labs/maintainers`), `.markdownlint-cli2.yaml`, `.github/dependabot.yml`, `LICENSE`, and thin baseline workflows (`ci.yml`, `ci-telemetry.yml`, `dependabot-auto-merge.yml`, `advisories.yml`), unless a repository documents an intentional local exception.
 - **Make targets**: Use `make ci` for the project's non-destructive local checks. Expose `make lint` for read-only checks, `make test` for non-interactive tests, `make fmt` for formatting and `make build` for artifacts where applicable. Use `make help` for larger command sets. Declare command targets `.PHONY`, propagate failures and omit placeholder targets. Keep project recipes local and provision system packages outside Make.
 - **Local validation**: Run `lefthook install` once, then `make ci` (or the repo's documented verification command) and `lefthook run pre-commit` before opening a PR. Lint Markdown changes against `.markdownlint-cli2.yaml` (`npx --yes --package markdownlint-cli2@0.18.1 -- markdownlint-cli2 "**/*.md"`) and verify local documentation links.
 - **Git hooks (`lefthook.yml`)**: Use `glob_matcher: doublestar` and scope code, build, and test hooks by path `glob` so docs-only edits stay fast while root Markdown files (`AGENTS.md`, `README.md`) remain linted.
@@ -97,7 +97,7 @@ Apply these defaults to new code and tests while preserving platform- or API-req
   - Prompts to restore the newest `.backups/` snapshot when one exists.
 - Use `make help` to discover local database, backup, and Storage commands.
 - Use `pnpm run dev:hosted` only when intentionally developing against hosted Supabase credentials in `.env`.
-- Full local completion gate: `make check` (`pnpm run check` is frontend-only).
+- Full local completion gate: `make ci` or `make check` (`pnpm run check` is frontend-only).
 - UI component catalog: `make storybook` (or `pnpm run storybook`); verify changes with `pnpm run build-storybook`.
 
 ## Required Verification
@@ -118,8 +118,8 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 
 ## Testing
 
-Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
-and production build (`pnpm run check`), plus scraper Ruff, Pyright, and pytest.
+Run `make ci` (alias `make check`) before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
+and the production build, plus scraper Ruff, Pyright, and pytest.
 The Codecov badge measures frontend and UI coverage only. Scraper CI reports statement and
 branch coverage separately in the `scraper-coverage` XML artifact without a numerical
 merge threshold; use uncovered behavior to guide targeted tests, not to chase a percentage.
