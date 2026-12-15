@@ -26,6 +26,13 @@ JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects
 - Track applications, inspect score explanations, and filter by fit, salary, location, or status.
 - Manage profiles, CVs, cover letters, invitations, and a responsive dashboard in English or Brazilian Portuguese.
 
+## Stack
+
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, TanStack Query, MapLibre GL, Recharts, `@huggingface/transformers` (ONNX Runtime Web)
+- **Backend & data:** Supabase (PostgreSQL, Auth, RLS, Edge Functions)
+- **Scraper:** Python, Playwright, HTTPX, `curl_cffi`, Sentence Transformers, Pydantic
+- **Monitoring:** Sentry
+
 ## Quick Start
 
 Install the Node.js version in [`.nvmrc`](.nvmrc), pnpm, and Docker, then run:
