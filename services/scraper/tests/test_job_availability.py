@@ -82,7 +82,6 @@ def test_closure_is_scoped_to_the_matching_posting():
 
 def test_bounded_verification_preserves_preview_and_guards_apply(monkeypatch):
     import threading
-    import time
     from types import SimpleNamespace
 
     from jobpulse_scraper.pipeline import job_availability as module
@@ -91,6 +90,7 @@ def test_bounded_verification_preserves_preview_and_guards_apply(monkeypatch):
     writes = []
     active = maximum = 0
     lock = threading.Lock()
+    first_pair = threading.Barrier(2, timeout=5)
 
     class Client:
         def table(self, name):
@@ -131,7 +131,8 @@ def test_bounded_verification_preserves_preview_and_guards_apply(monkeypatch):
             with lock:
                 active += 1
                 maximum = max(maximum, active)
-            time.sleep(0.01)
+            if job.id in (1, 2):
+                first_pair.wait()
             with lock:
                 active -= 1
             if job.id == 6:
@@ -147,6 +148,7 @@ def test_bounded_verification_preserves_preview_and_guards_apply(monkeypatch):
     assert preview["checked"] == 6 and preview["active_observations"] == 5 and preview["unverified"] == 1
     assert not writes and maximum == 2
     applied = module.verify_availability(apply=True, limit=6, concurrency=2)
+    assert maximum == 2
     assert applied["updated"] == 1 and len(writes) == 1
     assert applied["activation_skipped"] == 5
     assert all(write["p_status"] != "active" for write in writes)

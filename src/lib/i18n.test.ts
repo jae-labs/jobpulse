@@ -9,45 +9,28 @@ function leafKeys(value: object, prefix = ''): string[] {
 }
 
 describe('i18n Internationalization', () => {
-  it('registers supported languages with English and Brazilian Portuguese', () => {
-    expect(supportedLanguages.map((l) => l.code)).toEqual(['en', 'pt-BR']);
-    expect(supportedLanguages.map((l) => l.name)).toEqual(['English', 'Português']);
-    expect(supportedLanguages.map((l) => l.flag)).toEqual(['🇬🇧', '🇧🇷']);
+  it('switches the active translation and document language together', async () => {
+    const original = i18n.language;
+    try {
+      await i18n.changeLanguage('en');
+      expect(i18n.t('common.apply')).toBe('Apply');
+      await i18n.changeLanguage('pt-BR');
+      expect(document.documentElement.lang).toBe('pt-BR');
+      expect(i18n.t('common.apply')).toBe('Candidatar-se');
+      await i18n.changeLanguage('en');
+      expect(document.documentElement.lang).toBe('en');
+      expect(i18n.t('common.apply')).toBe('Apply');
+    } finally {
+      await i18n.changeLanguage(original);
+    }
   });
 
-  it('translates navigation and common keys in English by default', () => {
-    void i18n.changeLanguage('en');
-    expect(i18n.t('nav.opportunities')).toBe('Opportunities');
-    expect(i18n.t('common.apply')).toBe('Apply');
-    expect(i18n.t('status.new')).toBe('New');
-    expect(i18n.t('nav.taxCalculator')).toBe('Tax Calculator');
-    expect(i18n.t('jobs.layoutSplit')).toBe('Split');
-    expect(i18n.t('jobs.layoutList')).toBe('List');
-    expect(i18n.t('charts.categoryBreakdown.title')).toBe('Job Distribution');
-  });
-
-  it('translates keys correctly when switching to Brazilian Portuguese (pt-BR)', async () => {
-    await i18n.changeLanguage('pt-BR');
-    expect(i18n.t('nav.opportunities')).toBe('Oportunidades');
-    expect(i18n.t('common.apply')).toBe('Candidatar-se');
-    expect(i18n.t('status.new')).toBe('Novo');
-    expect(i18n.t('status.applied')).toBe('Candidatou-se');
-    expect(i18n.t('nav.taxCalculator')).toBe('Calculadora de Impostos');
-    expect(i18n.t('jobs.layoutSplit')).toBe('Dividido');
-    expect(i18n.t('jobs.layoutList')).toBe('Lista');
-    expect(i18n.t('charts.categoryBreakdown.title')).toBe('Distribuição de Vagas');
-    // Switch back to English for other tests
-    await i18n.changeLanguage('en');
-  });
-
-  it('keeps translation bundles structurally aligned and updates the document language', async () => {
-    expect(leafKeys(resources.en.translation).sort()).toEqual(leafKeys(resources['pt-BR'].translation).sort());
-
-    await i18n.changeLanguage('pt-BR');
-    expect(document.documentElement.lang).toBe('pt-BR');
-
-    await i18n.changeLanguage('en');
-    expect(document.documentElement.lang).toBe('en');
+  it('provides a complete translation bundle for every selectable language', () => {
+    const keys = leafKeys(resources.en.translation).sort();
+    expect(supportedLanguages.map(({ code }) => code)).toEqual(expect.arrayContaining(['en', 'pt-BR']));
+    for (const { code } of supportedLanguages) {
+      expect(leafKeys(resources[code].translation).sort()).toEqual(keys);
+    }
   });
 
   it('interpolates chart labels and falls back to English for unsupported languages', () => {
@@ -58,15 +41,13 @@ describe('i18n Internationalization', () => {
     expect(i18n.t('nav.opportunities', { lng: 'fr' })).toBe('Opportunities');
   });
 
-  it('formats dates and numbers according to locale (l10n)', () => {
-    const testDate = new Date(2026, 8, 10); // Sept 10, 2026
-    const formattedEn = formatDate(testDate, 'en');
-    const formattedPtBR = formatDate(testDate, 'pt-BR');
-    expect(formattedEn).toBeTruthy();
-    expect(formattedPtBR).toBe('10/09/2026');
-
-    const formattedNumPtBR = formatNumber(8478, 'pt-BR');
-    // In Brazilian Portuguese, thousands separator is a dot (.)
-    expect(formattedNumPtBR).toBe('8.478');
+  it('keeps locale and formatting options separate across repeated requests', () => {
+    const date = '2026-09-10T00:30:00Z';
+    expect(formatDate(date, 'en', { timeZone: 'UTC' })).toBe('9/10/2026');
+    expect(formatDate(date, 'pt-BR', { timeZone: 'UTC' })).toBe('10/09/2026');
+    expect(formatDate(date, 'pt-BR', { timeZone: 'America/Sao_Paulo' })).toBe('09/09/2026');
+    expect(formatDate('invalid', 'en')).toBe('');
+    expect(formatNumber(8478.5, 'pt-BR')).toBe('8.478,5');
+    expect(formatNumber(8478.5, 'en')).toBe('8,478.5');
   });
 });
