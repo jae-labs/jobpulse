@@ -175,21 +175,25 @@ def test_office_endpoints_share_existing_provider_budget(tmp_path, endpoint):
 
 
 def test_concurrent_identical_requests_share_one_response_and_hide_keys(tmp_path, capsys):
-    import time
+    import threading
     from concurrent.futures import ThreadPoolExecutor
 
     calls = []
+    start = threading.Barrier(2, timeout=5)
 
     def handler(request):
         calls.append(request)
-        time.sleep(0.05)
         return httpx.Response(200, json={"features": []})
+
+    def lookup(researcher, key):
+        start.wait()
+        return researcher.get("https://api.geoapify.com/v2/places", {"apiKey": key})
 
     first = client(tmp_path / "office-cache", handler)
     second = client(tmp_path / "office-cache", handler)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        a = pool.submit(first.get, "https://api.geoapify.com/v2/places", {"apiKey": "first-private-key"})
-        b = pool.submit(second.get, "https://api.geoapify.com/v2/places", {"apiKey": "second-private-key"})
+        a = pool.submit(lookup, first, "first-private-key")
+        b = pool.submit(lookup, second, "second-private-key")
         assert a.result() == b.result() == {"features": []}
     assert len(calls) == 1
     assert first.metrics()["requests"] + second.metrics()["requests"] == 1

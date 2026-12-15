@@ -379,10 +379,22 @@ def test_rezoomo_tenant_subdomain_uses_direct_company_listing_request():
 
 
 @pytest.mark.parametrize(
-    "provider,url",
-    [("amazon", "https://www.amazon.jobs/en/search?base_query=Ireland"), ("lidl", "https://jobs.lidl.ie/")],
+    "provider,url,expected",
+    [
+        (
+            "amazon",
+            "https://www.amazon.jobs/en/search?base_query=Ireland",
+            "https://www.amazon.jobs/en/search.json?country=IRL&result_limit=100",
+        ),
+        (
+            "amazon",
+            "https://www.amazon.jobs/en/search.json?country=IRL&result_limit=25",
+            "https://www.amazon.jobs/en/search.json?country=IRL&result_limit=25",
+        ),
+        ("lidl", "https://jobs.lidl.ie/", "https://jobs.lidl.ie/api/v1/search"),
+    ],
 )
-def test_token_free_sources_do_not_require_board_slug(provider, url):
+def test_token_free_sources_select_the_feed_without_overriding_explicit_limits(provider, url, expected):
     from jobpulse_scraper.scrapers.adapters import request_url
 
-    assert isinstance(request_url(SourceTarget(provider, "Synthetic", url, url)), str)
+    assert request_url(SourceTarget(provider, "Synthetic", url, url)) == expected

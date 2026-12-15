@@ -1,12 +1,14 @@
 """Research shares public cohorts, checkpoints failures and bounds child work."""
 
 import json
+import subprocess
 import sys
-import time
+import threading
 from pathlib import Path
 
 import pytest
 
+from jobpulse_scraper.pipeline import research_progress
 from jobpulse_scraper.pipeline.company_campaign import run_stage
 from jobpulse_scraper.pipeline.research_progress import progress
 from tools import research_companies
@@ -73,22 +75,45 @@ def test_failure_checkpoints_and_stops_next_batch(tmp_path, monkeypatch):
     assert "ai" not in report["batches"][0]
 
 
-def test_stage_deadline_terminates_child(tmp_path):
-    marker = tmp_path / "finished"
-    code = f"import time; from pathlib import Path; time.sleep(.3); Path({str(marker)!r}).touch()"
-    assert not run_stage([sys.executable, "-c", code], stage="synthetic", timeout=0.03, cwd=tmp_path)
-    time.sleep(0.4)
-    assert not marker.exists()
+def test_stage_deadline_terminates_child(tmp_path, monkeypatch):
+    children = []
+    spawn = subprocess.Popen
+
+    def track_child(*args, **kwargs):
+        child = spawn(*args, **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(subprocess, "Popen", track_child)
+    try:
+        command = [sys.executable, "-c", "import signal; signal.pause()"]
+        assert not run_stage(command, stage="synthetic", timeout=0.1, cwd=tmp_path)
+        (child,) = children
+        assert child.returncode is not None and child.returncode < 0
+    finally:
+        for child in children:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
 
 
-def test_live_heartbeat_stops_on_error(capsys):
-    with pytest.raises(ValueError), progress("synthetic", interval=0.01):
-        time.sleep(0.04)
+def test_live_heartbeat_stops_on_error(monkeypatch):
+    waiting = threading.Event()
+    events = []
+    workers = []
+
+    def record(kind, **fields):
+        events.append(kind)
+        if kind == "waiting":
+            workers.append(threading.current_thread())
+            waiting.set()
+
+    monkeypatch.setattr(research_progress, "event", record)
+    with pytest.raises(ValueError, match="synthetic"), progress("synthetic", interval=0.01):
+        assert waiting.wait(timeout=5)
         raise ValueError("synthetic")
-    output = capsys.readouterr().out
-    assert '"waiting"' in output and '"finished"' in output
-    time.sleep(0.03)
-    assert capsys.readouterr().out == ""
+    assert events[0] == "started" and events[-1] == "finished"
+    assert not workers[0].is_alive()
 
 
 def test_ai_cohort_rejects_foreign_identity_without_report(tmp_path, monkeypatch):

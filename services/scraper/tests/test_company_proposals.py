@@ -1,6 +1,7 @@
 """Active selection, atomic proposal reuse and concurrent request exclusion."""
 
 import json
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -75,13 +76,19 @@ def test_interruption_releases_lock_and_does_not_complete(tmp_path):
 def test_concurrent_runs_only_request_once(tmp_path):
     calls = []
 
-    def slow(names):
+    start = threading.Barrier(2, timeout=5)
+
+    def request(names):
         calls.append(names)
-        time.sleep(0.05)
         return produce(names)
 
+    def research():
+        start.wait()
+        return run(tmp_path, request)
+
     with ThreadPoolExecutor(2) as pool:
-        results = list(pool.map(lambda _: run(tmp_path, slow), range(2)))
+        futures = [pool.submit(research) for _ in range(2)]
+        results = [future.result(timeout=10) for future in futures]
     assert len(calls) == 1
     assert sum(r["requested"] for r in results) == 1
 
