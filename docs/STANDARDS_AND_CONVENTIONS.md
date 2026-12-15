@@ -116,8 +116,7 @@ failure is visible in the Actions step but does not prevent the CI checks from r
 | `tenant-isolation` | Tenant Isolation Guardrails | Local Supabase schema reset, lint, database & concurrency tests, type parity, and account deletion isolation |
 | `migration-rehearsal` | Migration Upgrade Rehearsal | Forward migration rehearsal on synthetic data (PRs) |
 | `scraper-check` | Scraper Quality & Tests | Python lockfile, ruff, pyright, pip-audit, package build, and Playwright/pytest checks |
-| `security` | Security | Shared organization security gate (`reusable-ci-security.yml@main`) on PRs |
-| `dependency-review` | dependency-review | Shared organization dependency review (`reusable-ops-dependency-review.yml@main`) on PRs |
+| `security` | Security | Shared organization security and dependency review gate (`reusable-ci-security.yml@main`) on PRs |
 | `browser-tests` | Browser Tests | Required Playwright visual and app browser tests on every CI run |
 | `ci-gate` | CI Gate | Block merge unless all required CI jobs pass |
 

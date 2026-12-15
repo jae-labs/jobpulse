@@ -348,13 +348,6 @@ jobs:
       codeql-languages: '["actions","javascript","python"]'
       codeql-timeout-minutes: 25
 
-  dependency-review:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      pull-requests: read
-    uses: jae-labs/.github/.github/workflows/reusable-ops-dependency-review.yml@main
-
   browser-tests:
     name: Browser Tests
     uses: jae-labs/.github/.github/workflows/reusable-ci-browser.yml@main
@@ -366,7 +359,7 @@ jobs:
   ci-gate:
     name: CI Gate
     if: ${{ always() }}
-    needs: [changes, meta-check, check, tenant-isolation, migration-rehearsal, scraper-check, security, dependency-review, browser-tests]
+    needs: [changes, meta-check, check, tenant-isolation, migration-rehearsal, scraper-check, security, browser-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -383,8 +376,7 @@ jobs:
               "tenant-isolation": "${{ needs.changes.outputs.tenant == 'true' && 'success' || 'skipped' }}",
               "migration-rehearsal": "${{ github.event_name == 'pull_request' && needs.changes.outputs.migrations == 'true' && 'success' || 'skipped' }}",
               "scraper-check": "${{ needs.changes.outputs.scraper == 'true' && 'success' || 'skipped' }}",
-              "security": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}",
-              "dependency-review": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}"
+              "security": "${{ github.event_name == 'pull_request' && 'success' || 'skipped' }}"
             }
           actual: >-
             {
@@ -395,6 +387,5 @@ jobs:
               "tenant-isolation": "${{ needs.tenant-isolation.result }}",
               "migration-rehearsal": "${{ needs.migration-rehearsal.result }}",
               "scraper-check": "${{ needs.scraper-check.result }}",
-              "security": "${{ needs.security.result }}",
-              "dependency-review": "${{ needs.dependency-review.result }}"
+              "security": "${{ needs.security.result }}"
             }
