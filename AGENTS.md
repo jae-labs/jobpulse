@@ -77,22 +77,16 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 - Treat this repository as production infrastructure for JobPulse (frontend, Supabase schema/RLS, and Python scraper).
 - Optimize for high performance, customizable dashboard layout, responsive hairline dark UI,
   and robust Supabase data synchronization.
-- Maintain strict TypeScript type safety and quick verification cycles.
 
 ## Maintainer Preferences
 
 - Express regression guidance as behavior contracts linked to executable tests, without incident
   narratives or finding IDs. Preserve negative security tests and database invariants.
 - Never reset developer data. Hosted schema and configuration changes remain separate from publishing source.
-- Apply these preferences to READMEs, guides, agent instructions, templates, and code comments.
-  If a requested behavior conflicts with an unclear preference, ask a focused question and update
-  the authoritative instructions with the answer.
 
 ## Start Here
 
-- Use the Node version in `.nvmrc` and the pnpm version in `package.json`.
-- Install dependencies: `pnpm install`
-- Install Git hooks: `pnpm run prepare`
+- Install dependencies and hooks: `pnpm install && pnpm run prepare`
 - Start local development: `make dev` (or `pnpm run dev`)
   - Starts the local Supabase Docker stack and Vite using local URL/keys (no hosted `.env` needed).
   - Prompts to restore the newest `.backups/` snapshot when one exists.
@@ -184,7 +178,7 @@ retiring documentation.
 - Keep `App.tsx` lean and manage server state via TanStack Query hooks in `src/hooks/use-queries.ts`.
 - Keep Supabase queries/mutations strongly typed via `src/types/database.types.ts` and `src/types/job.ts`.
 - Consume all user-facing copy via `useTranslation().t` and format dates/numbers via `formatDate`/`formatNumber`.
-- Never expose service-role or privileged backend credentials to frontend code; use only `VITE_SUPABASE_*` publishable keys.
+- Use only `VITE_SUPABASE_*` publishable keys in frontend code; never expose service-role or privileged backend credentials.
 - Preserve accessibility, keyboard shortcuts (`Cmd+K`/`Ctrl+K`), and responsive layout; keep chart tooltips focused on labels/values without repeated "Click to view" hints.
 - Prevent forced reflows (`getCachedCssVar` in `src/lib/chart-theme.ts`), keep `isAnimationActive={false}` on multi-chart surfaces, and preserve `getCardRefCallback(id)` in virtualized lists.
 - Use semantic `--ds-*` tokens and `@jae-labs/ui` primitives for new UI; keep `packages/ui/` free of JobPulse domain imports, Supabase, routes, and translation hooks.
@@ -215,8 +209,6 @@ private data flows, matching, telemetry, or catalog queries.
 
 ## Boundaries
 
-- Do not commit `.env`, sensitive tokens, or `.backups/` (may contain production DB/Storage data).
+- Do not commit `.backups/` (may contain production DB/Storage data).
 - Keep company runtime datasets, SQLite sidecars, and AI caches in Git-ignored `.data/` (`services/scraper/src/jobpulse_scraper/paths.py`), never `.backups/`.
 - Never let TypeScript and Python database types drift (`make db-types`).
-- Do not downgrade compiler/lint settings, introduce server-only packages into client bundles, or include generated artifacts in reviews.
-- Read `README.md`, `docs/LOCAL_DEVELOPMENT.md`, `.nvmrc`, `lefthook.yml`, and `package.json` before altering developer workflows.
