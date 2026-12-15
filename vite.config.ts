@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 import { loadEnv, type Plugin } from "vite";
 import { fileURLToPath, URL } from "node:url";
 import { readFile, writeFile } from "node:fs/promises";
@@ -155,6 +155,7 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: "jsdom",
       setupFiles: ["./src/test/setup.ts"],
+      exclude: [...configDefaults.exclude, "packages/ui/**", "services/**"],
       coverage: {
         provider: "v8",
         reporter: ["text", "html", "clover", "json", "lcovonly"],
