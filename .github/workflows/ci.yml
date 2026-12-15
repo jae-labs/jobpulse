@@ -208,6 +208,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
@@ -239,9 +241,7 @@ jobs:
           git diff --exit-code src/types/database.types.ts services/scraper/src/jobpulse_scraper/database/models.py
 
       - name: Install integration test dependencies
-        run: |
-          npm install --global pnpm@10.29.3
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Verify real account deletion isolation
         run: |
