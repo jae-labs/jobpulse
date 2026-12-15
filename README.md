@@ -28,11 +28,10 @@ JobPulse combines a React dashboard, a Python scraper, and Supabase. It collects
 
 ## Quick Start
 
-Install the Node version in `.nvmrc`, pnpm, and Docker, then run:
+Install the Node.js version in [`.nvmrc`](.nvmrc), pnpm, and Docker, then run:
 
 ```bash
-pnpm install
-pnpm run prepare
+pnpm install --frozen-lockfile
 make dev
 ```
 
@@ -41,28 +40,6 @@ make dev
 The first development or production build stages a pinned, quantized MiniLM model and ONNX Runtime WASM files under `public/`. This requires network access once; subsequent builds verify the local checksums. These generated assets stay out of Git. Browser inference runs from the deployed site's origin.
 
 The scraper requires its own service-role credentials in `services/scraper/.env`. Follow the [scraper setup guide](services/scraper/README.md) before running a crawl.
-
-## Common Commands
-
-| Command | Purpose |
-| --- | --- |
-| `make help` | Show local tasks |
-| `make check` | Run frontend and scraper quality gates |
-| `make storybook` | Start the UI component catalog on `http://localhost:6006` |
-| `npm run build-storybook` | Build the UI component catalog |
-| `npm run test:ui` | Run Storybook interaction, accessibility and coverage gates |
-| `npm run test:ui:visual` | Compare desktop/mobile UI fixtures in pinned Linux Chromium; requires Docker and catalog build |
-| `make scrape-validate` | Validate scraper configuration |
-| `make scrape-test NAME="Kildare County Council"` | Test one employer |
-| `make scrape` | Crawl, ingest, deduplicate, and generate job embeddings |
-| `make scrape-list-boards` | Inspect live crawl targets without writes |
-| `make scrape-discover-boards` | Preview board discovery; review before applying |
-| `make scrape-boards ARGS="--limit 50"` | Crawl a bounded set of boards without core feeds |
-| `make scrape-backfill` | Generate missing job vectors |
-| `make db-types` | Regenerate TypeScript and Python database types |
-
-See [the scraping and matching workflow](docs/OPERATIONS.md#scraping-and-matching-workflow)
-for board imports, ATS harvesting, employer linking, research and enrichment.
 
 ## Repository
 
