@@ -95,7 +95,7 @@ Apply these defaults to new code and tests while preserving platform- or API-req
   - Prompts to restore the newest `.backups/` snapshot when one exists.
 - Use `make help` to discover local database, backup, and Storage commands.
 - Use `pnpm run dev:hosted` only when intentionally developing against hosted Supabase credentials in `.env`.
-- Full local completion gate: `make check` (`pnpm run check` is frontend-only).
+- Full local completion gate: `make ci` or `make check` (`pnpm run check` is frontend-only).
 - UI component catalog: `make storybook` (or `pnpm run storybook`); verify changes with `pnpm run build-storybook`.
 
 ## Required Verification
@@ -116,8 +116,8 @@ Apply these defaults to new code and tests while preserving platform- or API-req
 
 ## Testing
 
-Run `make check` before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
-and production build (`pnpm run check`), plus scraper Ruff, Pyright, and pytest.
+Run `make ci` (alias `make check`) before completion. It runs frontend lint, TypeScript, Vitest/Node tests,
+and the production build, plus scraper Ruff, Pyright, and pytest.
 The Codecov badge measures frontend and UI coverage only. Scraper CI reports statement and
 branch coverage separately in the `scraper-coverage` XML artifact without a numerical
 merge threshold; use uncovered behavior to guide targeted tests, not to chase a percentage.
