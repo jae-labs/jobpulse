@@ -50,7 +50,7 @@ Run `make ci` for local checks or `make help` to see individual targets.
 
 The scraper requires its own service-role credentials in `services/scraper/.env`. Follow the [scraper setup guide](services/scraper/README.md) before running a crawl.
 
-## Repository
+## Project Structure
 
 | Path | Role |
 | --- | --- |
