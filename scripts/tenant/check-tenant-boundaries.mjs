@@ -1,7 +1,7 @@
 // Fast structural tripwires. Database role tests remain the security authority.
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+import ts from 'typescript-legacy';
 
 const identityArgument = { jobById: 1, avatarUrl: 0 };
 export function auditTenantSource(source, filename) {
