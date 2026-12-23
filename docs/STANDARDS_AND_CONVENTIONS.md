@@ -130,11 +130,11 @@ CI resets its disposable stack. Local checks never reset a developer database.
 Migration lint is part of Tenant Isolation Guardrails. GitHub settings are configured outside the workflow;
 do not assume the workflow enforces branch protection. See [Release and recovery](RELEASE_AND_RECOVERY.md).
 
-Dependabot uses the `npm` ecosystem for the pnpm workspace and `uv` for the scraper's
-`pyproject.toml` and `uv.lock`. CI verifies the Python lock with `uv lock --check` and
-installs JavaScript dependencies with `pnpm install --frozen-lockfile`. If a Python
-update produces a stale lock, run `uv lock` in `services/scraper` and commit the
-reviewed lockfile; Dependabot's uv support has limitations and can fail to resolve an update.
+Renovate uses the `npm` manager for the pnpm workspace and `pep621` for the scraper's
+`pyproject.toml` and `uv.lock`, extending the shared `jae-labs/.github` preset. CI verifies
+the Python lock with `uv lock --check` and installs JavaScript dependencies with
+`pnpm install --frozen-lockfile`. If a Python update produces a stale lock, run `uv lock`
+in `services/scraper` and commit the reviewed lockfile.
 
 Keep dependency audits enabled. `pnpm-workspace.yaml` pins patched transitive
 versions when an upstream dependency still resolves a vulnerable release.

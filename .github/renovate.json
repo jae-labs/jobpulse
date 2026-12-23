@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>jae-labs/.github"
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "storybook",
+        "/^@storybook\\//"
+      ],
+      "groupName": "storybook"
+    },
+    {
+      "matchFileNames": [
+        "services/scraper/**"
+      ],
+      "matchPackageNames": [
+        "supabase"
+      ],
+      "allowedVersions": "<3.0.0"
+    }
+  ]
+}
