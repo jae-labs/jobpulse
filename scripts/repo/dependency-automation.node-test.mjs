@@ -5,11 +5,20 @@ import { parse } from 'yaml';
 
 const readYaml = (path) => parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
 
-test('Dependabot uses the lockfile-aware ecosystems for the workspace and scraper', () => {
-  const { updates } = readYaml('.github/dependabot.yml');
-  assert.ok(updates.some((entry) => entry['package-ecosystem'] === 'npm' && entry.directory === '/'));
-  const scraper = updates.filter((entry) => entry.directory === '/services/scraper');
-  assert.deepEqual(scraper.map((entry) => entry['package-ecosystem']), ['uv']);
+const readJson = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8'));
+
+test('Renovate extends the org preset and preserves storybook and supabase rules', () => {
+  const config = readJson('.github/renovate.json');
+  assert.deepEqual(config.extends, ['github>jae-labs/.github']);
+  assert.ok(config.packageRules.some((rule) => (
+    rule.groupName === 'storybook' &&
+    rule.matchPackageNames.includes('storybook')
+  )));
+  assert.ok(config.packageRules.some((rule) => (
+    rule.matchFileNames?.includes('services/scraper/**') &&
+    rule.matchPackageNames?.includes('supabase') &&
+    rule.allowedVersions === '<3.0.0'
+  )));
 });
 
 test('CI preserves PR triggers, canonical concurrency, and shared org security workflows', () => {
