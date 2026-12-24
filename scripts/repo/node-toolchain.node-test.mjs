@@ -32,7 +32,7 @@ test('local Node pin supports the installed DOM test runtime', () => {
 });
 
 test('CI delegates Node setup to the protected JobPulse workflow', () => {
-  assert.equal(workflow.jobs['shared-ci'].uses, 'jae-labs/.github/.github/workflows/repo-jobpulse-ci.yml@main');
+  assert.match(workflow.jobs['shared-ci'].uses, /^jae-labs\/\.github\/\.github\/workflows\/repo-jobpulse-ci\.yml@(?:main|[a-f0-9]{40})$/);
   assert.ok(nvmrcNode);
 });
 
