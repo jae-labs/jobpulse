@@ -29,7 +29,7 @@ test('CI preserves PR triggers, canonical concurrency, and shared org security w
   assert.equal(concurrency.group, 'ci-${{ github.event.pull_request.number || github.ref }}');
   assert.equal(concurrency['cancel-in-progress'], "${{ github.event_name == 'pull_request' }}");
   assert.deepEqual(Object.keys(jobs), ['shared-ci', 'ci-gate']);
-  assert.equal(jobs['shared-ci'].uses, 'jae-labs/.github/.github/workflows/repo-jobpulse-ci.yml@main');
+  assert.match(jobs['shared-ci'].uses, /^jae-labs\/\.github\/\.github\/workflows\/repo-jobpulse-ci\.yml@(?:main|[a-f0-9]{40})$/);
   assert.deepEqual(jobs['shared-ci'].permissions, {
     contents: 'read', actions: 'read', checks: 'read', 'pull-requests': 'read',
   });
@@ -70,5 +70,5 @@ test('coverage publishing runs from standalone main workflow and does not gate P
   assert.equal(concurrency['cancel-in-progress'], false);
   const publisher = jobs['publish-coverage'];
   assert.deepEqual(publisher.permissions, { contents: 'read', 'id-token': 'write' });
-  assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/repo-jobpulse-coverage\.yml@main$/);
+  assert.match(publisher.uses, /^jae-labs\/\.github\/\.github\/workflows\/repo-jobpulse-coverage\.yml@(?:main|[a-f0-9]{40})$/);
 });
