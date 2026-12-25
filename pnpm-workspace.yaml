@@ -11,4 +11,4 @@ overrides:
   # minimatch range that fails `pnpm audit --audit-level moderate`. The plugin
   # only calls globSync with absolute/cwd/ignore/nodir, none of which changed
   # in glob 14.
-  "@joshwooding/vite-plugin-react-docgen-typescript>glob": "^14.0.3"
+  "@joshwooding/vite-plugin-react-docgen-typescript>glob": "^15.0.0"
