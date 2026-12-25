@@ -22,3 +22,9 @@ minimumReleaseAgeExclude:
   - i18next@27.2.17
   - minimatch@11.0.23
   - react-i18next@18.0.5
+
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  onnxruntime-node: true
+  protobufjs: false
