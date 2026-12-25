@@ -12,3 +12,19 @@ overrides:
   # only calls globSync with absolute/cwd/ignore/nodir, none of which changed
   # in glob 14.
   "@joshwooding/vite-plugin-react-docgen-typescript>glob": "^15.0.0"
+
+# pnpm 12 defaults minimumReleaseAge to 24h; these were merged under pnpm 10
+# before that gate existed. Exact-version exclusions, inert once aged out.
+minimumReleaseAgeExclude:
+  - '@isaacs/nonrecursive-glob-match@1.1.11'
+  - electron-to-chromium@1.5.515
+  - glob@15.0.12
+  - i18next@27.2.17
+  - minimatch@11.0.23
+  - react-i18next@18.0.5
+
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  onnxruntime-node: true
+  protobufjs: false
